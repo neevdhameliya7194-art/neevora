@@ -1,10 +1,50 @@
+<div align="center">
+
+<img src="public/logo-mark.png" alt="Neevora logo" width="140">
+
 # Neevora
 
-A music streaming web app. Search for any song, artist or album, play the charts, like songs, and build playlists. It works in any browser and can be installed on a phone or PC like a normal app.
+**Free music streaming for Android and the web.**
 
-**Android app:** download `Neevora.apk` from the [latest release](https://github.com/neevdhameliya7194-art/neevora/releases/latest) and open it on your phone to install.
+Search any song, artist or album, play the charts and mood mixes, follow synced lyrics, listen to podcasts, and share playlists with a QR code.
 
-## Run it
+[![Latest release](https://img.shields.io/github/v/release/neevdhameliya7194-art/neevora?label=release&color=c026d3)](https://github.com/neevdhameliya7194-art/neevora/releases/latest)
+![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20Web-7c3aed)
+![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white)
+![Capacitor](https://img.shields.io/badge/Capacitor-8-119eff?logo=capacitor&logoColor=white)
+![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-f38020?logo=cloudflare&logoColor=white)
+
+[**Open the website**](https://neevora.neevora.workers.dev) · [**Download for Android**](https://github.com/neevdhameliya7194-art/neevora/releases/latest)
+
+</div>
+
+## Highlights
+
+- **Music:** search, regional charts, album and artist pages, radios, and mood mixes in English, Hindi and Gujarati.
+- **Plays in the background:** songs from Audius and from the phone play with the screen off, with lock-screen, Bluetooth and Android Auto controls.
+- **Synced lyrics:** timed lyrics with the right script for each song.
+- **Podcasts and talks:** browse and listen in the same app.
+- **Your library:** likes, playlists, and playlists shared by link or QR code.
+- **Your own songs:** play music files already on your phone, offline.
+- **Equalizer:** 7 bands, presets and bass boost.
+- **Recommendations on the device:** worked out on the phone from what you play and skip, with no AI service.
+- **Free to run:** the backend runs on Cloudflare's free plan.
+
+## Install
+
+- **Android:** download `Neevora.apk` from the [latest release](https://github.com/neevdhameliya7194-art/neevora/releases/latest) and open it on your phone. The app tells you when a new version is out.
+- **Web, iPhone and iPad:** open [neevora.neevora.workers.dev](https://neevora.neevora.workers.dev). On a phone, use **Add to Home Screen** to install it like an app.
+
+## Tech stack
+
+| Part | Built with |
+| --- | --- |
+| App and website | React 19, Vite |
+| Android app | Capacitor 8, Media3 for background playback, Android Auto |
+| Backend | Cloudflare Workers, D1 database, KV storage |
+| Music and data | Apple iTunes catalog, Audius, YouTube's official player, LRCLIB lyrics |
+
+## Run it locally
 
 ```bash
 npm install
