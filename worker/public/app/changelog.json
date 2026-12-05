@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.3.10",
+    "label": "v1.3.10",
+    "notes": "Security update: Neevora is better protected against misuse, updates only come from Neevora's own server, and deleting a signed-in profile now needs that account.",
+    "date": "2026-12-05T08:42:40.556Z"
+  },
+  {
     "version": "1.3.9",
     "label": "v1.3.9",
     "notes": "Fixed: the leaderboard and your Wrapped rank now work for every profile, including ones made while offline.",

@@ -29,8 +29,11 @@ export async function updateProfile(patch) {
 }
 
 export async function deleteProfile() {
+  // A profile tied to a sign-in account is deleted in the cloud only with that
+  // account's proof (the profile ID alone isn't enough).
+  const idToken = await import('../lib/firebase.js').then((f) => f.idToken()).catch(() => null);
   try {
-    await viewersApi.remove(profile.get().id);
+    await viewersApi.remove(profile.get().id, idToken ? { idToken } : undefined);
   } catch (e) {
     if (e.status !== 404) throw e; // already gone is fine
   }

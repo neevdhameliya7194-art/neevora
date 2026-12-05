@@ -10,6 +10,12 @@
 //   POST /ai/find     { line }                         -> { songs: [{ title, artist, checked }] }
 //        A song from a remembered line of its lyrics (findsong.js).
 import { findSong } from './findsong.js';
+import { withinBudget } from './guard.js';
+
+// New AI answers per device per day (answers already kept cost nothing), so one
+// device can't use up the free daily AI allowance for everyone.
+const DEVICE_AI_RUNS = 30;
+const busy = () => fail(429, "You've used today's AI answers. They'll be back tomorrow.");
 
 const MEANING_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const MEANING_BACKUP = '@cf/meta/llama-3.1-8b-instruct-fp8';
@@ -62,7 +68,7 @@ async function explain(env, { title, artist, groups }) {
   return null;
 }
 
-async function meaning(req, env, cache) {
+async function meaning(req, env, cache, gate) {
   const b = await req.json().catch(() => ({}));
   const id = clean(b.id, 60);
   const lines = (Array.isArray(b.lines) ? b.lines : [])
@@ -73,6 +79,7 @@ async function meaning(req, env, cache) {
   const key = `m:${id}:${await hashOf(lines.join('\n'))}`;
   const hit = await cache.get(key);
   if (hit) return json(200, hit);
+  if (!(await gate())) return busy();
   // Parts of a few lines each (the line numbers let the app place each meaning).
   const groups = [];
   for (let i = 0; i < lines.length; i += GROUP) groups.push({ from: i, to: Math.min(lines.length, i + GROUP) - 1, lines: lines.slice(i, i + GROUP) });
@@ -117,7 +124,7 @@ function base64(buf) {
   return btoa(s);
 }
 
-async function lyrics(req, env, cache) {
+async function lyrics(req, env, cache, gate) {
   const b = await req.json().catch(() => ({}));
   const id = clean(b.id, 60);
   if (!/^(aud:[\w-]{1,40}|com:[a-f0-9]{12})$/.test(id)) return fail(400, 'Only free Audius and Community songs can get AI lyrics');
@@ -126,6 +133,7 @@ async function lyrics(req, env, cache) {
   const key = 'l:' + id;
   const hit = await cache.get(key);
   if (hit) return json(200, hit);
+  if (!(await gate())) return busy();
   const audio = await audioFor(env, id);
   if (!audio) return fail(404, "Couldn't get this song's audio");
   let r;
@@ -164,8 +172,10 @@ export async function ai(req, env, parts, allowed, device, cache) {
   if (req.method !== 'POST') return fail(405, 'Not allowed');
   if (!env.AI) return fail(503, 'AI is not available right now');
   if (!(await allowed(env, device, 'ai', 40, 3600 * 1000))) return fail(429, 'Too many requests. Please wait a little.');
-  if (parts[1] === 'meaning') return meaning(req, env, cache);
-  if (parts[1] === 'lyrics') return lyrics(req, env, cache);
+  const gate = () => withinBudget(env.DB, 'ai', device, 1, DEVICE_AI_RUNS).catch(() => true);
+  if (parts[1] === 'meaning') return meaning(req, env, cache, gate);
+  if (parts[1] === 'lyrics') return lyrics(req, env, cache, gate);
+  if (parts[1] === 'find' && !(await gate())) return busy();
   if (parts[1] === 'find') return findSong(req, env, cache, { json, fail, clean, hashOf, parseJson, models: [MEANING_MODEL, MEANING_BACKUP] });
   return fail(404, 'Unknown endpoint');
 }

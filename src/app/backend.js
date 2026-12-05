@@ -140,7 +140,7 @@ function viewers(method, parts, params, body) {
   if (id && !sub && method === 'DELETE') {
     mine(id);
     saveMe(null);
-    queue('DELETE', '/viewers/' + id);
+    queue('DELETE', '/viewers/' + id, body?.idToken ? { idToken: body.idToken } : null);
     return { ok: true };
   }
   if (id && sub === 'plays' && method === 'POST') {

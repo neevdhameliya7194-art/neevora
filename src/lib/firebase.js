@@ -109,6 +109,8 @@ export const firebaseSignOut = async () => {
 // A fresh ID token for the signed-in account (null if nobody is signed in).
 export async function idToken(user) {
   const { a } = await load();
+  // Just after the app opens, the saved sign-in may still be loading.
+  if (!user) await a.authStateReady?.();
   const u = user || a.currentUser;
   return u ? u.getIdToken() : null;
 }

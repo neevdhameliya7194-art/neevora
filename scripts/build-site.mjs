@@ -55,7 +55,17 @@ fs.writeFileSync(
 
 fs.writeFileSync(
   path.join(pub, '_headers'),
-  `/app/*
+  // Every page: no MIME sniffing, no framing by other sites (clickjacking), no
+  // <base>/plugin tricks, and only the browser features Neevora uses (the
+  // microphone for spoken mood commands).
+  `/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: frame-ancestors 'self'; object-src 'none'; base-uri 'self'
+  Permissions-Policy: camera=(), geolocation=(), payment=(), usb=(), microphone=(self)
+
+/app/*
   Access-Control-Allow-Origin: *
   Cache-Control: no-cache
 

@@ -28,6 +28,8 @@ import { ai } from './ai.js';
 import { board, forget as forgetBoard } from './board.js';
 import { createTalks, TALK_CATEGORIES } from '../../core/talks.js';
 import { podcastFeed } from './podcasts.js';
+import { verifyIdToken } from './account.js';
+import { bearer, budgetSpend, budgetUsed, sameSecret } from './guard.js';
 
 // The Durable Object behind each Listen together room.
 export { TogetherRoom };
@@ -70,9 +72,36 @@ function quotaMeter(db) {
   };
 }
 
-// A device's address, hashed (the address itself is never stored).
+// One device can't use up the whole day's YouTube quota for everyone: each
+// device gets a share (about 20 new songs or searches a day; songs already
+// matched cost nothing). After that its songs play as previews until tomorrow.
+const DEVICE_YT_UNITS = 2000;
+function deviceMeter(db, device) {
+  const all = quotaMeter(db);
+  const safe = (p, fallback) => p.catch((e) => (console.log('[neevora budget]', e.message), fallback));
+  return {
+    ...all,
+    allow: async (cost) => (await safe(budgetUsed(db, 'yt', device), 0)) + cost <= DEVICE_YT_UNITS && (await all.allow(cost)),
+    spend: async (cost) => {
+      await all.spend(cost);
+      await safe(budgetSpend(db, 'yt', device, cost), null);
+    },
+  };
+}
+
+// A device's address, hashed (the address itself is never stored). An IPv6
+// address counts by its first half (/64): one home or server gets billions of
+// addresses in its /64, so counting full addresses would let it dodge limits.
+export function ipv6Net(ip) {
+  const [head, tail = ''] = ip.split('::');
+  const h = head ? head.split(':') : [];
+  const t = tail ? tail.split(':') : [];
+  const full = [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t];
+  return full.slice(0, 4).map((x) => x.toLowerCase().replace(/^0+(?=.)/, '') || '0').join(':') + '::/64';
+}
 async function who(req) {
-  const ip = req.headers.get('cf-connecting-ip') || 'local';
+  let ip = req.headers.get('cf-connecting-ip') || 'local';
+  if (ip.includes(':') && !ip.includes('.')) ip = ipv6Net(ip);
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('neevora:' + ip));
   return [...new Uint8Array(bytes)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
@@ -145,7 +174,8 @@ async function relay(req, q) {
   } catch {
     return fail(400, 'Bad address');
   }
-  if (target.protocol !== 'https:' || !RELAY_HOSTS.test(target.hostname) || target.href.length > 2000) return fail(403, 'Site not allowed');
+  const allowedSite = (u) => u.protocol === 'https:' && RELAY_HOSTS.test(u.hostname) && u.href.length <= 2000;
+  if (!allowedSite(target)) return fail(403, 'Site not allowed');
   let headers = {};
   try {
     headers = JSON.parse(req.headers.get('x-relay-headers') || '{}');
@@ -154,8 +184,21 @@ async function relay(req, q) {
   }
   const safe = {};
   for (const [k, v] of Object.entries(headers)) if (/^(accept|accept-language|user-agent|lrclib-client|x-user-agent)$/i.test(k)) safe[k] = String(v).slice(0, 200);
-  const r = await fetch(target, { headers: safe, redirect: 'follow' });
-  return new Response(r.body, { status: r.status, headers: { 'Content-Type': r.headers.get('content-type') || 'application/octet-stream', 'Cache-Control': 'no-store' } });
+  // Redirects are followed by hand, so every hop must also be one of the allowed sites.
+  let r;
+  for (let hop = 0; ; hop++) {
+    r = await fetch(target, { headers: safe, redirect: 'manual' });
+    if (r.status < 300 || r.status > 399 || !r.headers.get('location')) break;
+    if (hop >= 3) return fail(502, 'Too many redirects');
+    target = new URL(r.headers.get('location'), target);
+    if (!allowedSite(target)) return fail(403, 'Site not allowed');
+  }
+  // Data only: anything that isn't JSON, a picture or audio is passed on as plain
+  // text, so a web page or script from another site can never run as Neevora's
+  // (iTunes, for one, labels its JSON "text/javascript"; reading it is unchanged).
+  const sent = r.headers.get('content-type') || '';
+  const type = /^(application\/json|image\/(jpeg|png|webp|gif)|audio\/)/i.test(sent) ? sent : 'text/plain; charset=utf-8';
+  return new Response(r.body, { status: r.status, headers: { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 }
 
 async function body(req) {
@@ -189,8 +232,7 @@ export default {
 
       // ---- The owner's sheets (and today's YouTube quota) ----
       if (parts[0] === 'sheets' && m === 'GET') {
-        const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
-        if (!env.ADMIN_TOKEN || token !== env.ADMIN_TOKEN) return fail(403, 'Not allowed');
+        if (!sameSecret(bearer(req), env.ADMIN_TOKEN)) return fail(403, 'Not allowed');
         if (parts[1] === 'quota.json') {
           const t = await quotaMeter(env.DB).today();
           return json(200, { day: quotaDay(), units: t?.units || 0, exhausted: Boolean(t?.exhausted), limit: QUOTA_LIMIT, googleLimit: 10000 });
@@ -203,7 +245,12 @@ export default {
       const device = await who(req);
 
       // ---- Community libraries (songs listeners publish themselves) ----
-      if (parts[0] === 'community') return community(req, env, parts, allowed, device, quotaMeter(env.DB));
+      // Changes need a real profile: a made-up ID can't get its own song space.
+      if (parts[0] === 'community') {
+        const changes = !['GET', 'HEAD', 'OPTIONS'].includes(m);
+        if (changes && req.headers.get('x-viewer') && !(await knownViewer(env, req.headers.get('x-viewer')))) return fail(401, 'Please tell us your name and age first');
+        return community(req, env, parts, allowed, device, deviceMeter(env.DB, device));
+      }
 
       // ---- Shared (collaborative) playlists ----
       if (parts[0] === 'shared') return shared(req, env, parts, allowed, device);
@@ -255,6 +302,14 @@ export default {
       if (parts[0] === 'viewers' && m === 'DELETE') {
         const id = parts[1];
         if (!isId(id)) return fail(400, 'Bad profile');
+        // A profile tied to a sign-in account (with its data on every device) is
+        // deleted only with that account's proof, not with the profile ID alone.
+        const linked = await env.DB.prepare('SELECT uid FROM accounts WHERE viewer = ?').bind(id).all();
+        if (linked.results?.length) {
+          const b = await body(req).catch(() => ({}));
+          const claims = await verifyIdToken(b.idToken || bearer(req));
+          if (!linked.results.some((a) => a.uid === claims.sub)) return fail(403, 'Only the account that owns this profile can delete it');
+        }
         await env.DB.batch([
           env.DB.prepare('DELETE FROM plays WHERE viewer = ?').bind(id),
           env.DB.prepare('DELETE FROM board WHERE viewer = ?').bind(id),
@@ -320,7 +375,7 @@ export default {
         // Podcasts & talks (core/talks.js): playlist shelves, and a search for long videos.
         if (parts[0] === 'yttalks' || parts[0] === 'ytepisodes') {
           if (!key) return json(200, { playlists: [], episodes: [], disabled: true, categories: TALK_CATEGORIES });
-          const talks = createTalks({ fetch, cache: d1Cache(env.DB, 'talk:'), key, meter: quotaMeter(env.DB) });
+          const talks = createTalks({ fetch, cache: d1Cache(env.DB, 'talk:'), key, meter: deviceMeter(env.DB, device) });
           if (parts[0] === 'yttalks') return json(200, { playlists: await talks.featuredTalks(q.get('category') || ''), categories: TALK_CATEGORIES });
           const term = (q.get('q') || '').trim().slice(0, 80);
           if (!term) return fail(400, 'Type something to search');
@@ -332,7 +387,7 @@ export default {
           const trackId = q.get('id') || '';
           const title = (q.get('title') || '').slice(0, 200);
           if (!/^(\d+|sp:[A-Za-z0-9]{22}|tx:[a-f0-9]{16})$/.test(trackId) || !title) return fail(400, 'Missing song details');
-          const yt = createYouTube({ fetch, cache: d1Cache(env.DB, 'yt:'), key, log: console.log, meter: quotaMeter(env.DB) });
+          const yt = createYouTube({ fetch, cache: d1Cache(env.DB, 'yt:'), key, log: console.log, meter: deviceMeter(env.DB, device) });
           return json(
             200,
             await yt.findVideos({
@@ -344,10 +399,12 @@ export default {
             }),
           );
         }
-        const lists = createPlaylists({ fetch, cache: d1Cache(env.DB, 'pl:'), key, meter: quotaMeter(env.DB) });
+        const lists = createPlaylists({ fetch, cache: d1Cache(env.DB, 'pl:'), key, meter: deviceMeter(env.DB, device) });
         if (parts[0] === 'ytplaylists') {
           if (!key) return json(200, { playlists: [], disabled: true, categories: PLAYLIST_CATEGORIES });
           const term = (q.get('q') || '').trim().slice(0, 80);
+          // A search uses 100 of the day's 10,000 YouTube units: fewer per device.
+          if (term && !(await allowed(env, device, 'ytsearch', 30, 3600 * 1000))) return fail(429, 'Too many searches. Please wait a little.');
           const playlists = term ? await lists.searchPlaylists(term) : await lists.featuredPlaylists(q.get('category') || 'top');
           return json(200, { playlists, categories: PLAYLIST_CATEGORIES });
         }
@@ -372,8 +429,10 @@ export default {
       return fail(404, 'Unknown endpoint');
     } catch (err) {
       const status = [400, 401, 403, 404, 405, 413, 429].includes(err.status) ? err.status : 502;
+      // Unexpected problems are logged here; the listener gets a plain message,
+      // never the database's or YouTube's own error text.
       if (status === 502) console.log('[neevora]', parts[0], err.message);
-      return fail(status, err.message || 'Something went wrong');
+      return fail(status, status === 502 ? 'Something went wrong. Please try again.' : err.message || 'Something went wrong');
     }
   },
 

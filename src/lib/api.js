@@ -71,7 +71,7 @@ export const viewersApi = {
   create: (name, age, extra = {}) => send('POST', '/viewers', { name, age, ...extra }),
   get: (id) => send('GET', '/viewers/' + id),
   update: (id, patch) => send('PATCH', '/viewers/' + id, patch),
-  remove: (id) => send('DELETE', '/viewers/' + id),
+  remove: (id, body) => send('DELETE', '/viewers/' + id, body),
   play: (id, track, seconds) =>
     send('POST', `/viewers/${id}/plays`, {
       id: track.id,

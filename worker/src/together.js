@@ -53,6 +53,9 @@ function slimTrack(t) {
   // if it has another source; a file address is just left out).
   if (/^(loc|up):/.test(out.id)) return null;
   if (out.src && !/^https:\/\//.test(out.src)) delete out.src;
+  // Other addresses a listener's phone will open or load: https or Neevora's own
+  // (no javascript:, http:, data: or other schemes).
+  for (const k of ['link', 'artwork', 'preview']) if (out[k] && /^[a-z][a-z0-9+.-]*:/i.test(out[k]) && !/^https:\/\//i.test(out[k])) delete out[k];
   return out;
 }
 

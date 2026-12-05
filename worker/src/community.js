@@ -24,8 +24,10 @@
 
 import { verifyIdToken } from './account.js';
 import { findChannel, freshen, isOwnerAccount, syncChannel } from './channels.js';
+import { bearer, sameSecret, withinBudget } from './guard.js';
 
 const MB = 1024 * 1024;
+const DEVICE_DAY_BYTES = 150 * MB; // song uploads per device per day
 export const LIMITS = {
   songBytes: 20 * MB, // per song (KV allows 25 MB)
   ownerBytes: 150 * MB, // per listener
@@ -76,10 +78,7 @@ async function ownerOf(req) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('neevora-owner:' + id));
   return [...new Uint8Array(bytes)].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
-const isAdmin = (req, env) => {
-  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
-  return Boolean(env.ADMIN_TOKEN) && token === env.ADMIN_TOKEN;
-};
+const isAdmin = (req, env) => sameSecret(bearer(req), env.ADMIN_TOKEN);
 
 // What kind of audio a file really is (from its first bytes, not its name).
 export function audioType(b) {
@@ -406,6 +405,11 @@ export async function community(req, env, parts, allowed, device, meter) {
       const buf = await readBytes(req, LIMITS.songBytes, `Songs can be up to ${LIMITS.songBytes / MB} MB`);
       const type = audioType(buf);
       if (!type) return fail(400, "That file isn't a song Neevora can play (MP3, M4A, AAC, OGG, WAV, FLAC)");
+      // The real size (not the size the request claimed), and at most DEVICE_DAY_BYTES a
+      // day from one device, so one person can't fill everyone's song space.
+      if ((used?.n || 0) + buf.length > LIMITS.ownerBytes) return fail(413, `You have used your ${LIMITS.ownerBytes / MB} MB of song space. Remove a song to add more.`);
+      if ((total?.n || 0) + buf.length > LIMITS.totalBytes) return fail(507, 'Community song space is full right now. Please try again later.');
+      if (!(await withinBudget(env.DB, 'upload-bytes', device, buf.length, DEVICE_DAY_BYTES))) return fail(429, `You can upload up to ${DEVICE_DAY_BYTES / MB} MB of songs a day. Please try again tomorrow.`);
       const songId = newKey();
       const duration = Math.max(0, Math.min(3 * 3600 * 1000, Math.round(Number(url.searchParams.get('duration')) || 0)));
       await env.MEDIA.put('song:' + songId, buf, { metadata: { type } });
@@ -421,7 +425,7 @@ export async function community(req, env, parts, allowed, device, meter) {
   } catch (err) {
     const status = [400, 401, 403, 404, 409, 413, 429].includes(err.status) ? err.status : 502;
     if (status === 502) console.log('[community]', parts.join('/'), err.message);
-    return fail(status, err.message || 'Something went wrong');
+    return fail(status, status === 502 ? 'Something went wrong. Please try again.' : err.message || 'Something went wrong');
   }
 }
 

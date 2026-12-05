@@ -26,6 +26,7 @@ import java.io.File;
 @CapacitorPlugin(name = "NeevoraUpdater")
 public class UpdaterPlugin extends Plugin {
 
+    private static final String UPDATE_HOST = "neevora.neevora.workers.dev";
     private final Handler handler = new Handler(Looper.getMainLooper());
     private long downloadId = -1;
 
@@ -93,7 +94,10 @@ public class UpdaterPlugin extends Plugin {
     public void download(PluginCall call) {
         String url = call.getString("url");
         String version = call.getString("version", "new");
-        if (url == null || !url.startsWith("https://")) {
+        // Updates come only from Neevora's own server (Android also refuses any
+        // update not signed with Neevora's key).
+        Uri parsed = url == null ? null : Uri.parse(url);
+        if (parsed == null || !"https".equals(parsed.getScheme()) || !UPDATE_HOST.equals(parsed.getHost())) {
             call.reject("Bad update address");
             return;
         }
