@@ -2,6 +2,8 @@
 
 A music streaming web app. Search for any song, artist or album, play the charts, like songs, and build playlists. It works in any browser and can be installed on a phone or PC like a normal app.
 
+**Android app:** download `Neevora.apk` from the [latest release](https://github.com/neevdhameliya7194-art/neevora/releases/latest) and open it on your phone to install.
+
 ## Run it
 
 ```bash
