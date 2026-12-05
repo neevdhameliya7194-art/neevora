@@ -1,0 +1,25 @@
+{
+  "appId": "com.neevora.music",
+  "appName": "Neevora",
+  "webDir": "dist",
+  "backgroundColor": "#0d0115",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0d0115",
+    "scrollEnabled": true,
+    "allowsLinkPreview": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": false,
+      "style": "DARK",
+      "backgroundColor": "#0d0115"
+    }
+  },
+  "loggingBehavior": "none"
+}

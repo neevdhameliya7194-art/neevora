@@ -1,0 +1,1 @@
+var e=typeof window<`u`&&!!window.Capacitor?.isNativePlatform?.(),t=!1;try{t=!1}catch{t=!1}var n=!0,r=e,i=e?window.Capacitor.getPlatform?.():`web`,a=e&&i===`android`,o=e&&i===`ios`,s=e||t||n,c=s&&(n||!0);export{o as a,n as i,a as n,r as o,s as r,c as t};

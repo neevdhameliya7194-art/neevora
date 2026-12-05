@@ -1,0 +1,649 @@
+/* ============================================================
+   Neevora 2.0: Flow, Discovery Dial, Journeys, Memory Lane,
+   Time Capsules, Private Vault, Lyrics Meaning,
+   Queue Doctor, Why this song?, Data Saver.
+   Built on the existing tokens (--grad, --panel-2, --line …).
+   ============================================================ */
+
+/* ---------- Play My Flow ---------- */
+.flow-card {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 20px;
+  max-width: 880px;
+  margin: 18px 0 8px;
+  padding: 20px 22px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--grad);
+  color: #fff;
+  isolation: isolate;
+}
+.flow-glow {
+  position: absolute;
+  inset: -40% -10% auto auto;
+  width: 60%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.35), transparent 65%);
+  z-index: -1;
+  animation: flow-breathe 7s ease-in-out infinite;
+}
+@keyframes flow-breathe {
+  50% {
+    transform: translate(-6%, 8%) scale(1.1);
+    opacity: 0.7;
+  }
+}
+.flow-text {
+  flex: 1;
+  min-width: 200px;
+}
+.flow-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+.flow-text h2 {
+  margin: 4px 0 2px;
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+.flow-text p {
+  margin: 0;
+  opacity: 0.9;
+  font-size: 0.92rem;
+}
+.flow-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.flow-play {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #2a0d54;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s var(--ease, ease);
+}
+.flow-play:hover {
+  transform: scale(1.06);
+}
+.flow-play:disabled {
+  opacity: 0.8;
+  cursor: progress;
+}
+.flow-card .round-btn {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+.flow-tune {
+  flex-basis: 100%;
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+}
+.flow-tune .chip {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.flow-tune .link-btn {
+  color: #fff;
+  justify-self: start;
+  text-decoration: underline;
+}
+
+/* ---------- Continue listening ---------- */
+.continue-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 880px;
+  margin: 10px 0 18px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
+.continue-art {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex: none;
+}
+.continue-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.continue-text b {
+  font-weight: 800;
+}
+.continue-text small {
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Progress bars ---------- */
+.n2-bar {
+  display: block;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--line-strong);
+  overflow: hidden;
+  margin-top: 6px;
+}
+.n2-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--grad);
+  transition: width 0.4s;
+}
+
+/* ---------- Tiles row ---------- */
+.discover-tiles,
+.explore-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  max-width: 880px;
+  margin: 18px 0;
+}
+.discover-tiles .focus-tile,
+.explore-grid .focus-tile {
+  margin: 0;
+  max-width: none;
+}
+.explore-dial {
+  grid-column: 1 / -1;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
+.explore-dial h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+/* ---------- Discovery Dial ---------- */
+.dial {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.dial-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.dial-value {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.dial input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #ff9ccc, #e0a2ff var(--v), var(--line-strong) var(--v));
+  outline: none;
+}
+.dial input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid #ad3ef0;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.dial input[type='range']::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid #ad3ef0;
+  cursor: pointer;
+}
+.dial input[type='range']:focus-visible {
+  box-shadow: 0 0 0 3px rgba(185, 139, 255, 0.5);
+}
+.dial-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.flow-card .dial-ends,
+.flow-card .dial-value {
+  color: rgba(255, 255, 255, 0.85);
+}
+.dial-text {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.dial-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ---------- Music Journeys ---------- */
+.journey-grid,
+.capsule-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px;
+  margin: 12px 0 24px;
+}
+.journey-card,
+.capsule-card {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-height: 170px;
+  padding: 16px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--jc, #8a3ffc) 55%, transparent), var(--panel-2) 75%);
+  border: 1px solid var(--line);
+  color: var(--text);
+  transition: transform 0.18s var(--ease, ease), background 0.15s;
+}
+.journey-card:hover,
+.capsule-card:hover {
+  transform: translateY(-3px);
+}
+.journey-card b,
+.capsule-card b {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.journey-card small,
+.capsule-card small {
+  color: var(--muted);
+}
+.journey-icon,
+.capsule-seal {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--jc, #8a3ffc);
+  color: #fff;
+}
+.journey-phases {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+  margin-top: auto;
+}
+.journey-phases span {
+  border-radius: 99px;
+  background: #fff;
+}
+.journey-min {
+  font-weight: 700;
+}
+.journey-art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(145deg, var(--jc, #8a3ffc), #120822);
+  color: #fff;
+}
+.phase-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 22px;
+}
+.phase-list li {
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+.phase-list li.on {
+  background: var(--hover);
+}
+.phase-list b {
+  display: block;
+}
+.phase-list small {
+  color: var(--muted);
+}
+.journey-progress h2 {
+  margin-bottom: 4px !important;
+}
+.n2 .panel {
+  max-width: 880px;
+  margin: 0 0 16px;
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  background: var(--panel-2);
+}
+.n2 .panel > h2 {
+  font-size: 1.1rem;
+  font-weight: 800;
+  margin: 0 0 10px;
+}
+
+/* ---------- Memory Lane ---------- */
+.memory-big {
+  padding: 16px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(240, 140, 0, 0.18), rgba(194, 37, 92, 0.14));
+}
+.note {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(185, 139, 255, 0.12);
+  border: 1px solid rgba(185, 139, 255, 0.3);
+  font-size: 0.9rem;
+}
+
+/* ---------- Time Capsules ---------- */
+.capsule-card {
+  --jc: #f08c00;
+}
+.capsule-card.is-ready {
+  --jc: #ad3ef0;
+  border-color: rgba(185, 139, 255, 0.5);
+}
+.capsule-art.is-ready {
+  --jc: #ad3ef0;
+}
+.capsule-art {
+  --jc: #f08c00;
+}
+.capsule-form {
+  display: grid;
+  gap: 14px;
+}
+.capsule-form textarea,
+.meaning-input textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 110px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--text);
+  font: inherit;
+}
+.capsule-form input[type='date'] {
+  color-scheme: dark;
+}
+.capsule-note {
+  max-width: 720px;
+  margin: 0 0 20px;
+  padding: 18px 22px;
+  border-left: 4px solid #e0a2ff;
+  border-radius: 12px;
+  background: var(--panel-2);
+  white-space: pre-wrap;
+}
+.capsule-note p {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+.capsule-note cite {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.capsule-open {
+  margin: 8px 0 20px;
+}
+.row-gap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.capsule-tools,
+.vault-tools {
+  margin: 24px 0;
+}
+.sr-date {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+label.btn {
+  position: relative;
+}
+
+/* ---------- Private Vault ---------- */
+.vault-gate {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  max-width: 560px !important;
+}
+.vault-lock {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #343a40, #5f3dc4);
+  color: #fff;
+}
+.vault-gate .field {
+  width: 100%;
+}
+
+/* ---------- Lyrics Meaning ---------- */
+.meaning-input .row-gap {
+  margin-top: 10px;
+}
+.theme-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding-left: 18px;
+}
+.meaning-pairs {
+  display: grid;
+  gap: 8px;
+}
+.meaning-pairs > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.meaning-gap {
+  height: 6px;
+}
+.meaning-text {
+  white-space: pre-wrap;
+  font: inherit;
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .meaning-pairs > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+/* ---------- Why this song? ---------- */
+.why-btn span {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  font-weight: 800;
+  font-size: 0.8rem;
+}
+.why-card {
+  max-width: 460px;
+}
+.why-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.why-head img {
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.why-head h2 {
+  margin: 0;
+}
+.why-list {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 6px;
+  padding: 0;
+}
+.why-list li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.why-list li svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--green);
+}
+.why-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+.why-actions .btn {
+  justify-content: flex-start;
+  font-size: 0.85rem;
+}
+@media (max-width: 480px) {
+  .why-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Queue Doctor ---------- */
+.doctor {
+  margin: 12px 0;
+}
+.doctor-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.doctor-report {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--panel-3);
+}
+.doctor-report ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 0.88rem;
+}
+
+/* ---------- Data Saver ---------- */
+.data-meters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.data-meters > div {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--panel-3);
+}
+.data-meters b {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.data-meters small {
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.budget {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+.chip--input {
+  gap: 6px;
+}
+.chip--input input {
+  width: 46px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.3);
+  color: inherit;
+  font: inherit;
+}
+
+/* Light effects mode and reduced motion: still, simple versions. */
+html.lite .flow-glow,
+html.no-motion .flow-glow {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-glow {
+    animation: none;
+  }
+  .journey-card:hover,
+  .capsule-card:hover {
+    transform: none;
+  }
+}
+@media (max-width: 640px) {
+  .flow-card {
+    padding: 18px;
+  }
+  .flow-text h2 {
+    font-size: 1.35rem;
+  }
+  .journey-grid,
+  .capsule-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}

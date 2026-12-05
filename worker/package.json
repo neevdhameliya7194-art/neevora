@@ -1,0 +1,13 @@
+{
+  "name": "neevora-cloud",
+  "private": true,
+  "type": "module",
+  "description": "Neevora's free cloud helper (Cloudflare Worker): YouTube matching and the owner's sheets",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8799",
+    "deploy": "node scripts/deploy.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.160.0"
+  }
+}

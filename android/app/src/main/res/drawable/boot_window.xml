@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/neevora_dark" />
+    <item android:gravity="center" android:width="168dp" android:height="168dp">
+        <bitmap android:src="@drawable/boot_logo" android:gravity="fill" android:filter="true" />
+    </item>
+</layer-list>

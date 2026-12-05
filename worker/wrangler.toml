@@ -1,0 +1,51 @@
+# Neevora cloud helper: a free Cloudflare Worker.
+# Holds the YouTube key (as a secret) and the owner's viewer/feedback sheets.
+name = "neevora"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+preview_urls = false
+
+# The latest Android app and its version file (public/app/), for in-app updates.
+# Written by `npm run release`. Files up to 25 MB are served free; a bigger
+# APK is stored in parts and joined by the Worker (src/apk.js).
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "neevora"
+database_id = "32cfb7c4-69a6-4443-b66c-2b73ea1dcc89"
+
+# Song files and covers for community libraries (free plan: 1 GB, 25 MB per file).
+[[kv_namespaces]]
+binding = "MEDIA"
+id = "3a45e63d1a164e55a71ce88350800e07"
+
+# Accounts that may add YouTube channels to Community (worker/src/channels.js).
+[vars]
+OWNER_EMAILS = "neevdhameliya7194@gmail.com,blacktoast7194@gmail.com"
+
+# Check the owner's YouTube channels for new uploads every 30 minutes.
+[triggers]
+crons = ["*/30 * * * *"]
+
+# Secrets (never in this file):
+#   YOUTUBE_API_KEY  - your YouTube Data API key
+#   ADMIN_TOKEN      - lets `npm run cloud-sheets` download the sheets
+
+# Listen together: one small Durable Object per room (free plan, SQLite storage).
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "TogetherRoom"
+
+[[migrations]]
+tag = "v1-together"
+new_sqlite_classes = ["TogetherRoom"]
+
+# Cloudflare's AI (free daily allowance): what lyrics mean, and timed lyrics
+# for free songs that have none (src/ai.js).
+[ai]
+binding = "AI"
+remote = true

@@ -1,0 +1,157 @@
+/* Karaoke (components/Karaoke.jsx): timed lyrics full screen, for singing along. */
+.karaoke {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  background: #12041c;
+  color: #fff;
+  overflow: hidden;
+  animation: karaoke-in 0.35s var(--ease-lux, ease) both;
+}
+.karaoke-bg {
+  position: absolute;
+  inset: -10%;
+  background-size: cover;
+  background-position: center;
+  filter: blur(48px) saturate(1.5) brightness(0.45);
+  transform: scale(1.1);
+}
+.karaoke::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, rgba(18, 4, 28, 0.15), rgba(18, 4, 28, 0.75));
+  pointer-events: none;
+}
+.karaoke > :not(.karaoke-bg) {
+  position: relative;
+  z-index: 1;
+}
+.karaoke-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px 8px 20px;
+}
+.karaoke-song {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.karaoke-song b,
+.karaoke-song small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.karaoke-song small {
+  opacity: 0.7;
+}
+.karaoke-close {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  flex: none;
+}
+.karaoke-stage {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 28px;
+  padding: 0 24px;
+  text-align: center;
+}
+.karaoke-now {
+  margin: 0;
+  font-size: clamp(22px, min(8.5vw, 7vh), 64px);
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  max-width: 22ch;
+  animation: karaoke-line 0.4s var(--ease-lux, ease) both;
+}
+.karaoke-word {
+  --k: 0;
+  background: linear-gradient(90deg, #fff calc(var(--k) * 100%), rgba(255, 255, 255, 0.32) calc(var(--k) * 100%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.karaoke-wait {
+  opacity: 0.55;
+  letter-spacing: 0.2em;
+}
+.karaoke-next {
+  margin: 0;
+  font-size: clamp(15px, min(4.8vw, 4vh), 30px);
+  font-weight: 600;
+  opacity: 0.5;
+  max-width: 28ch;
+  animation: karaoke-line 0.4s 0.05s var(--ease-lux, ease) both;
+}
+.karaoke-bottom {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0 calc(env(safe-area-inset-bottom, 0px) + 28px);
+}
+.karaoke-play {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: 0;
+  display: grid;
+  place-items: center;
+  color: #1a0526;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+@keyframes karaoke-in {
+  from {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+}
+@keyframes karaoke-line {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+/* Light effects: no blur, no motion, a plain colour. */
+html.lite .karaoke-bg {
+  display: none;
+}
+html.lite .karaoke {
+  background: linear-gradient(180deg, #2a0838, #12041c);
+  animation: none;
+}
+html.lite .karaoke-now,
+html.lite .karaoke-next {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .karaoke,
+  .karaoke-now,
+  .karaoke-next {
+    animation: none;
+  }
+}
+
+/* Very long lines: a size smaller, so they fit on small phones. */
+.karaoke-now.is-long {
+  font-size: clamp(20px, min(6.5vw, 5.5vh), 48px);
+}
+.karaoke-note {
+  opacity: 0.75;
+  max-width: 24ch;
+}

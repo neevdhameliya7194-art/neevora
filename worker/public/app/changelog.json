@@ -1,0 +1,92 @@
+[
+  {
+    "version": "1.3.9",
+    "label": "v1.3.9",
+    "notes": "Fixed: the leaderboard and your Wrapped rank now work for every profile, including ones made while offline.",
+    "date": "2026-12-03T17:27:26.981Z"
+  },
+  {
+    "version": "1.3.8",
+    "label": "v1.3.8",
+    "notes": "New: Neevora Wrapped, your year in music as a story to share (it arrives in December and on 1 January). Stats and streaks with badges, and a leaderboard of who listens most. Podcasts and talks: horror stories, Hindi podcasts, Osho and spiritual talks, motivation, stories and more; podcasts keep playing with the screen off, and long talks pick up where you left off. Android Auto: search, voice and tabs in the car, with podcasts and free music. Find a song by its lyrics, voice search, Guess the song game, karaoke mode, daily mixes, smart playlists and new release alerts. Fixed: lyrics now stay in one script; talks removed from YouTube now play from another upload.",
+    "date": "2026-12-03T17:23:45.516Z"
+  },
+  {
+    "version": "1.3.7",
+    "label": "v1.3.7",
+    "notes": "New: Explain button in lyrics gives the meaning of every few lines (AI). Free Audius and Community songs get timed lyrics written by AI. Lyrics found for many more songs. Import a song list from Spotify, Apple Music or any app. Settings: search, quick jumps, and Discover features; Graphics (High / Low / Auto) is first and starts on High. A calmer, more premium opening. The song's cover background now really shows, and the app takes its colours. Search forgives spelling mistakes. Pop-ups open in front with a close button. The keyboard no longer pops up when you open Search.",
+    "date": "2026-11-17T10:28:24.620Z"
+  },
+  {
+    "version": "1.3.6",
+    "label": "v1.3.6",
+    "notes": "New: Play any song's YouTube Mix (in the song menu), or paste a Mix, playlist or song link in Library. Downloads: free Audius songs whose artists allow it play without internet. Wake up to music: an alarm that plays your songs, gently. Home-screen widget. Android Auto. Listen together: friends hear the same song at the same moment. Lyrics cards to share. Your music recap for the month and year. Cast to TV and speakers. Fixed: the app closing during long listening; music pausing in Full effects (Neevora Originals now play in Android's own player).",
+    "date": "2026-11-17T08:33:49.320Z"
+  },
+  {
+    "version": "1.3.5",
+    "label": "v1.3.5",
+    "notes": "New look: Neevora has a new ribbon N icon and a fresh plum, violet and pink theme to match it. New opening animation with the new logo. Smoother animations everywhere: pages glide in when you change sections, a glowing pill follows your tab, the player rises like a sheet with the cover flying up from the mini player, and songs, menus and pop-ups move more naturally. Light effects mode now keeps only simple animations, so older and low-memory phones stay fast.",
+    "date": "2026-11-15T12:39:17.390Z"
+  },
+  {
+    "version": "1.3.4",
+    "label": "v1.3.4",
+    "notes": "Player bar fixed: the seek bar times are no longer covered. Songs no longer get stuck loading: a stalled song retries, switches to another source or tells you. Better playback on slow internet: fewer, longer pauses instead of constant stops. Pop-up messages are readable in Lite mode. Music Passport has been removed.",
+    "date": "2026-11-14T18:22:18.902Z"
+  },
+  {
+    "version": "1.3.3",
+    "label": "v1.3.3",
+    "notes": "Play My Flow: one tap for music picked for you, with a Discovery Dial for how adventurous it is and 'Why this song?'. Music Journeys, Memory Lane, Music Passport (independent artists by country), Time Capsules, Lyrics Meaning and a Private Vault. Smoother playback: gapless songs and real crossfade, Smart Volume Balance, Queue Doctor, automatic reconnect after the internet drops, and a Data Saver with Wi-Fi only and a monthly budget. Neevora Anywhere keeps your playlists, likes and settings in step on every device you sign in on.",
+    "date": "2026-11-14T11:14:07.688Z"
+  },
+  {
+    "version": "1.3.2",
+    "label": "v1.3.2",
+    "notes": "New in Community: the Vibes & Verses YouTube channel as a playlist, which adds new uploads by itself.",
+    "date": "2026-11-13T15:36:26.946Z"
+  },
+  {
+    "version": "1.3.1",
+    "label": "v1.3.1",
+    "notes": "Sign in with Google or email: your profile now works on every device you sign in on. Add your own YouTube playlists to Your Library by pasting their link. Fixes: the Start listening button after signing up now works, background colours in Light effects mode, and the Settings layout on wide screens.",
+    "date": "2026-11-13T10:41:14.321Z"
+  },
+  {
+    "version": "1.3.0",
+    "label": "v1.3",
+    "notes": "Neevora Originals: the lyrics now follow along as the songs play. Also includes everything from v1.2 for anyone who tried a 1.3 test build.",
+    "date": "2026-11-11T16:09:25.203Z"
+  },
+  {
+    "version": "1.2.0",
+    "label": "v1.2",
+    "notes": "Songs play from the artist's own Audius upload when there is one, so they keep playing with the screen off. New: mood mixes and mood commands in English, Hindi and Gujarati (type or speak them), Study & Focus with a Pomodoro timer, the MP3 and FLAC songs on your phone, Android's equalizer and bass boost, This week and Music DNA on your profile, shared playlists with QR codes, Never Repeat, and hiding songs or artists you don't want. Lyrics are found for more songs, in the right language, including remixes. Fixed covers, and a light mode keeps older phones smooth.",
+    "date": "2026-11-11T15:46:55.116Z"
+  },
+  {
+    "version": "1.1.1",
+    "label": "v1.1.1",
+    "notes": "Smoother page changes: tabs fade through, pages slide in the way you go. The opening animation now plays in full every time you start Neevora.",
+    "date": "2026-11-11T10:26:58.826Z"
+  },
+  {
+    "version": "1.1.0",
+    "label": "v1.1",
+    "notes": "Add your own songs and publish them for everyone in the new Community tab. Opening animation, swipeable update banner, update notifications, a faster home page, and the app now installs on more phones.",
+    "date": "2026-11-11T09:52:47.570Z"
+  },
+  {
+    "version": "1.0.1",
+    "label": "v1.0.1",
+    "notes": "Neevora now updates itself: check for updates in Settings. Plus free music that plays in the background.",
+    "date": "2026-11-11T08:06:00.000Z"
+  },
+  {
+    "version": "1.0.0",
+    "label": "v1",
+    "notes": "First version of the Neevora app.",
+    "date": "2026-11-11T08:04:04.250Z"
+  }
+]

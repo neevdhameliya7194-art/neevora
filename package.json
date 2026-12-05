@@ -1,0 +1,42 @@
+{
+  "name": "neevora",
+  "private": true,
+  "version": "1.3.9",
+  "description": "Neevora — a music streaming web app",
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env server/index.js",
+    "build": "vite build",
+    "start": "node --env-file-if-exists=.env server/index.js --prod",
+    "icons": "node scripts/make-icons.mjs",
+    "add-song": "node scripts/add-song.mjs",
+    "time-lyrics": "python scripts/time-lyrics.py",
+    "share": "node scripts/share.mjs",
+    "apk": "node scripts/build-apk.mjs",
+    "ios": "node scripts/build-ios.mjs",
+    "android-icons": "node scripts/make-android-icons.mjs",
+    "cloud:deploy": "npm --prefix worker run deploy",
+    "cloud-sheets": "node --env-file-if-exists=.env scripts/cloud-sheets.mjs",
+    "release": "node scripts/release.mjs",
+    "site": "node scripts/build-site.mjs",
+    "site:deploy": "node scripts/build-site.mjs --deploy"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.0",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.0",
+    "@capacitor/ios": "^8.6.0",
+    "@capacitor/status-bar": "^8.0.4",
+    "@capgo/capacitor-media-session": "^8.1.8",
+    "firebase": "^12.19.0",
+    "qrcode-generator": "^1.4.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "sharp": "^0.35.5",
+    "vite": "^8.3.7"
+  }
+}

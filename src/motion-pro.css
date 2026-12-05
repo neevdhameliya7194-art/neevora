@@ -1,0 +1,423 @@
+/* ============================================================
+   Neevora motion, final layer (loaded after every other stylesheet).
+
+   Full effects: one family of motion everywhere. Things arrive with a
+   quick, soft deceleration ("out"), playful bits use a light spring, and
+   sheets rise like a real sheet. Only transform and opacity move, so the
+   phone's graphics chip does the work.
+
+   Light effects (Settings → Display → Visual effects → Light, or Auto on
+   phones with ~2 GB memory or a slow processor): only basic motion. Pages
+   and pop-ups fade, the player sheet slides; nothing loops, nothing
+   cascades, nothing blurs. See the end of this file.
+   ============================================================ */
+:root {
+  --m-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --m-emph: cubic-bezier(0.2, 0, 0, 1);
+  --m-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --m-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* ---------- Page changes ----------
+   Switching tabs: the page rises gently into place.
+   Opening something: it glides in from the right; going back, from the left. */
+.route {
+  animation: mp-through 0.44s var(--m-out) both;
+  transform-origin: 50% 0;
+}
+[data-nav='forward'] .route {
+  animation: mp-forward 0.5s var(--m-out) both;
+}
+[data-nav='back'] .route {
+  animation: mp-back 0.5s var(--m-out) both;
+}
+@keyframes mp-through {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes mp-forward {
+  from {
+    opacity: 0;
+    transform: translateX(56px);
+  }
+  35% {
+    opacity: 1;
+  }
+}
+@keyframes mp-back {
+  from {
+    opacity: 0;
+    transform: translateX(-56px);
+  }
+  35% {
+    opacity: 1;
+  }
+}
+
+/* Headers on a new page: the cover lifts out of the page, the words follow. */
+.route .hero-art {
+  animation: mp-cover 0.75s var(--m-out) 0.04s both;
+}
+@keyframes mp-cover {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.86);
+  }
+}
+.route .hero-text > *,
+.route .greeting,
+.route .action-row {
+  animation: mp-rise 0.55s var(--m-out) both;
+}
+.route .hero-text > :nth-child(2) {
+  animation-delay: 0.06s;
+}
+.route .hero-text > :nth-child(3) {
+  animation-delay: 0.12s;
+}
+.route .action-row {
+  animation-delay: 0.16s;
+}
+
+/* Rows and cards arrive in a short cascade (the first ten; the rest together). */
+.route .track:not(.track--head),
+.route .lib-grid > *,
+.route .tiles > *,
+.route .moods > *,
+.route .shelf-row > *,
+.q-row {
+  animation: mp-rise 0.5s var(--m-out) both;
+}
+@keyframes mp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.route .tracks > :nth-child(2),
+.route :is(.lib-grid, .tiles, .moods, .shelf-row) > :nth-child(2) {
+  animation-delay: 0.035s;
+}
+.route .tracks > :nth-child(3),
+.route :is(.lib-grid, .tiles, .moods, .shelf-row) > :nth-child(3) {
+  animation-delay: 0.07s;
+}
+.route .tracks > :nth-child(4),
+.route :is(.lib-grid, .tiles, .moods, .shelf-row) > :nth-child(4) {
+  animation-delay: 0.105s;
+}
+.route .tracks > :nth-child(5),
+.route :is(.lib-grid, .tiles, .moods, .shelf-row) > :nth-child(5) {
+  animation-delay: 0.14s;
+}
+.route .tracks > :nth-child(6),
+.route :is(.lib-grid, .tiles, .moods, .shelf-row) > :nth-child(6) {
+  animation-delay: 0.175s;
+}
+.route .tracks > :nth-child(7),
+.route :is(.lib-grid, .tiles, .moods, .shelf-row) > :nth-child(7) {
+  animation-delay: 0.21s;
+}
+.route .tracks > :nth-child(8),
+.route :is(.lib-grid, .tiles, .moods, .shelf-row) > :nth-child(8) {
+  animation-delay: 0.245s;
+}
+.route .tracks > :nth-child(n + 9),
+.route :is(.lib-grid, .tiles, .moods, .shelf-row) > :nth-child(n + 9) {
+  animation-delay: 0.28s;
+}
+
+/* ---------- Bottom tabs (phones): a glowing pill slides to the tab you pick ---------- */
+.mobile-nav {
+  position: relative;
+  isolation: isolate;
+}
+.mobile-nav::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 6px;
+  left: calc(100% / var(--n, 5) * 0.14);
+  width: calc(100% / var(--n, 5) * 0.72);
+  bottom: calc(6px + env(safe-area-inset-bottom));
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(138, 63, 252, 0.3), rgba(255, 79, 191, 0.2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 20px -6px rgba(173, 62, 240, 0.55);
+  transform: translateX(calc(var(--i, 0) * 100% / 0.72));
+  transition: transform 0.55s var(--m-spring), opacity 0.25s;
+}
+.mobile-nav--none::before {
+  opacity: 0;
+}
+.mobile-nav a::after {
+  display: none; /* the pill replaces the old dot */
+}
+.mobile-nav a {
+  transition: color 0.3s;
+}
+.mobile-nav a.active .icon {
+  animation: mp-tab-pop 0.55s var(--m-spring);
+}
+@keyframes mp-tab-pop {
+  0% {
+    transform: translateY(2px) scale(0.78);
+  }
+  100% {
+    transform: translateY(-2px) scale(1.12);
+  }
+}
+
+/* ---------- Mini player ---------- */
+/* A new song: its cover spins in like a record dropping onto the disc. */
+.bar-art {
+  animation: mp-disc-in 0.7s var(--m-spring) both;
+}
+@keyframes mp-disc-in {
+  from {
+    opacity: 0;
+    transform: scale(0.55) rotate(-40deg);
+  }
+}
+[data-dir='back'] .bar-art {
+  animation-name: mp-disc-in-back;
+}
+@keyframes mp-disc-in-back {
+  from {
+    opacity: 0;
+    transform: scale(0.55) rotate(40deg);
+  }
+}
+/* Play / pause: the icon turns over with a little bounce */
+.play-btn .icon,
+.play-big .icon,
+.bar-mobile-play .icon {
+  animation: mp-icon-swap 0.45s var(--m-spring) both;
+}
+@keyframes mp-icon-swap {
+  from {
+    opacity: 0;
+    transform: scale(0.35) rotate(-120deg);
+  }
+}
+
+/* ---------- Now playing ---------- */
+@media (max-width: 1099px) {
+  /* The sheet rises like a real sheet (the cover flies up from the mini player: lib/motion.js) */
+  .np--open {
+    animation: mp-sheet-up 0.55s var(--m-sheet) both;
+    background: linear-gradient(180deg, #220630, var(--bg) 70%);
+  }
+  @keyframes mp-sheet-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  /* What's on the sheet settles in just behind it */
+  .np--open .np-head,
+  .np--open .np-tabs,
+  .np--open .np-info,
+  .np--open .np-full-controls {
+    animation: mp-rise 0.55s var(--m-out) both;
+  }
+  .np--open .np-head {
+    animation-delay: 0.08s;
+  }
+  .np--open .np-info {
+    animation-delay: 0.14s;
+  }
+  .np--open .np-tabs {
+    animation-delay: 0.18s;
+  }
+}
+/* A new song: the big cover slides in from the side you skipped to */
+.np-art {
+  animation: mp-np-art 0.65s var(--m-out) both;
+}
+@keyframes mp-np-art {
+  from {
+    opacity: 0;
+    transform: translateX(28%) rotate(4deg) scale(0.9);
+  }
+}
+[data-dir='back'] .np-art {
+  animation-name: mp-np-art-back;
+}
+@keyframes mp-np-art-back {
+  from {
+    opacity: 0;
+    transform: translateX(-28%) rotate(-4deg) scale(0.9);
+  }
+}
+/* Switching tabs (Playing · Lyrics · Queue): the new tab's content rises in */
+.np-scroll > * {
+  animation: mp-rise 0.45s var(--m-out) both;
+}
+.np-scroll > :nth-child(2) {
+  animation-delay: 0.05s;
+}
+.np-scroll > :nth-child(3) {
+  animation-delay: 0.1s;
+}
+.np-scroll > :nth-child(n + 4) {
+  animation-delay: 0.14s;
+}
+.np-tabs button {
+  transition: color 0.3s;
+}
+
+/* ---------- Pop-ups ---------- */
+.dialog {
+  animation: mp-fade 0.25s ease-out both;
+}
+.dialog-card {
+  animation: mp-pop 0.5s var(--m-spring) both;
+}
+@keyframes mp-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes mp-pop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.92);
+  }
+}
+@media (max-width: 767px) {
+  .dialog-card {
+    animation: mp-card-up 0.5s var(--m-sheet) both;
+  }
+  @keyframes mp-card-up {
+    from {
+      opacity: 0.3;
+      transform: translateY(110%);
+    }
+  }
+}
+.menu {
+  animation: mp-menu 0.32s var(--m-spring) both;
+}
+@keyframes mp-menu {
+  from {
+    opacity: 0;
+    transform: scale(0.88) translateY(-8px);
+  }
+}
+.menu-item {
+  animation: mp-rise 0.35s var(--m-out) both;
+}
+.menu-item:nth-child(2) {
+  animation-delay: 0.025s;
+}
+.menu-item:nth-child(3) {
+  animation-delay: 0.05s;
+}
+.menu-item:nth-child(4) {
+  animation-delay: 0.075s;
+}
+.menu-item:nth-child(n + 5) {
+  animation-delay: 0.1s;
+}
+
+/* ---------- Touch: presses feel physical ---------- */
+.card,
+.tile,
+.mood,
+.track,
+.q-row,
+.side-item {
+  transition-timing-function: var(--m-out);
+}
+.btn:active:not(:disabled),
+.chip:active,
+.icon-btn:active:not(:disabled),
+.play-btn:active:not(:disabled),
+.play-big:active,
+.card-play:active,
+.tile-play:active,
+.mobile-nav a:active {
+  transform: scale(0.9);
+  transition: transform 0.1s var(--m-emph);
+}
+
+/* ---------- Reduced motion (device setting) / animations off ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .route,
+  .route *,
+  .np--open,
+  .np--open *,
+  .np-art,
+  .bar-art,
+  .dialog,
+  .dialog-card,
+  .menu,
+  .menu-item,
+  .mobile-nav a .icon {
+    animation: none !important;
+  }
+  .mobile-nav::before {
+    transition: none;
+  }
+}
+.no-motion .mobile-nav::before {
+  transition: none;
+}
+
+/* ============================================================
+   Light effects: basic motion only, for older and low-memory phones.
+   Every decorative animation stops (no cascades, loops, springs, glows or
+   spinning disc) and every transition is short. What stays:
+     - pages fade in
+     - the player sheet slides up and down
+     - pop-ups, menus and messages fade in
+     - loading spinners turn (so you can see something is happening)
+   ============================================================ */
+html.lite *,
+html.lite *::before,
+html.lite *::after {
+  animation: none !important;
+  transition-duration: 0.14s !important;
+  transition-delay: 0s !important;
+}
+html.lite .route,
+html.lite [data-nav='forward'] .route,
+html.lite [data-nav='back'] .route {
+  animation: mp-lite-fade 0.18s ease-out both !important;
+}
+html.lite .dialog,
+html.lite .dialog-card,
+html.lite .menu,
+html.lite .toast {
+  animation: mp-lite-fade 0.15s ease-out both !important;
+}
+html.lite .spinner {
+  animation: spin 0.8s linear infinite !important;
+}
+@media (max-width: 1099px) {
+  html.lite .np--open {
+    animation: mp-lite-up 0.22s ease-out both !important;
+  }
+}
+@keyframes mp-lite-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes mp-lite-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+/* The tab pill just moves, no bounce */
+html.lite .mobile-nav::before {
+  box-shadow: none;
+}
+/* Opening animation in Light: the icon, then a quick fade (components/Intro.jsx) */
+html.lite .intro--out {
+  transform: none;
+}

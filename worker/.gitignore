@@ -1,0 +1,6 @@
+.dev.vars
+.wrangler
+node_modules
+.seed.sql
+public/app/*.apk
+public/app/Neevora.apk.part*

@@ -1,0 +1,1067 @@
+/* ============================================================
+   Neevora 1.4 features: lyrics cards, music recap, downloads,
+   wake-up alarm, listen together, cast.
+   ============================================================ */
+
+/* ---------- Lyrics cards ---------- */
+.ly-tools .chip.on {
+  background: var(--grad);
+  color: #fff;
+  border-color: transparent;
+}
+.ly-pick {
+  display: grid;
+  gap: 6px;
+  padding-bottom: 70px;
+}
+.ly-pick-line {
+  text-align: left;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  font: inherit;
+  font-size: 1.02rem;
+  font-weight: 600;
+  line-height: 1.35;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.ly-pick-line.on {
+  color: #fff;
+  background: linear-gradient(135deg, rgba(138, 63, 252, 0.35), rgba(255, 79, 191, 0.25));
+  border-color: rgba(224, 162, 255, 0.45);
+}
+.ly-pick-bar {
+  position: sticky;
+  bottom: 8px;
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+}
+.ly-pick-bar .btn {
+  box-shadow: 0 12px 30px -8px rgba(173, 62, 240, 0.6);
+}
+.ly-card-dialog {
+  width: min(460px, 100%);
+}
+.ly-card-preview {
+  display: grid;
+  place-items: center;
+  margin: 10px 0 14px;
+}
+.ly-card-preview canvas {
+  width: auto;
+  max-width: 100%;
+  max-height: 52vh;
+  aspect-ratio: 1080 / 1350;
+  border-radius: 18px;
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.6);
+  background: #1a0526;
+}
+.ly-card-preview--story canvas {
+  aspect-ratio: 1080 / 1920;
+}
+.ly-card-preview canvas.is-loading {
+  opacity: 0.4;
+}
+.ly-card-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-bottom: 6px;
+}
+
+/* ---------- Your music recap ---------- */
+.recap-periods {
+  margin: 4px 0 18px;
+}
+.recap-hero {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  width: 100%;
+  padding: 26px 24px;
+  border: 0;
+  border-radius: 26px;
+  text-align: left;
+  color: #fff;
+  background:
+    radial-gradient(80% 90% at 90% 0%, rgba(255, 79, 191, 0.55), transparent 60%),
+    radial-gradient(70% 80% at 0% 100%, rgba(138, 63, 252, 0.6), transparent 60%),
+    #22062f;
+  box-shadow: 0 20px 50px -20px rgba(173, 62, 240, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  font: inherit;
+}
+.recap-hero-eyebrow {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(244, 220, 241, 0.85);
+}
+.recap-hero-big {
+  font-size: clamp(3rem, 14vw, 5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.recap-hero-unit {
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 600;
+}
+.recap-hero-play {
+  margin-top: 12px;
+}
+.recap-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.recap-rows li,
+.recap-list li {
+  display: grid;
+  grid-template-columns: 26px 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.recap-rows b {
+  color: var(--accent);
+  font-size: 1.1rem;
+}
+.recap-rows img,
+.recap-list img,
+.recap-noart {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--panel-3);
+}
+.recap-list img.round {
+  border-radius: 50%;
+}
+.recap-rows span,
+.recap-list span {
+  display: grid;
+  min-width: 0;
+}
+.recap-rows strong,
+.recap-list strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.recap-rows small,
+.recap-list small {
+  color: var(--muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The story: full screen, tap right/left, hold to pause */
+.recap-story {
+  position: fixed;
+  inset: 0;
+  z-index: 2700;
+  display: grid;
+  padding: calc(env(safe-area-inset-top) + 18px) 22px calc(env(safe-area-inset-bottom) + 24px);
+  color: #fff;
+  background:
+    radial-gradient(70% 50% at 85% 10%, rgba(255, 79, 191, 0.45), transparent 70%),
+    radial-gradient(70% 50% at 10% 85%, rgba(138, 63, 252, 0.5), transparent 70%),
+    #12021b;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: mp-fade 0.3s ease-out both;
+}
+.recap-bars {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 10px);
+  left: 14px;
+  right: 14px;
+  display: flex;
+  gap: 4px;
+}
+.recap-bars span {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+  position: relative;
+}
+.recap-bars span::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.recap-bars span.done::after {
+  transform: none;
+}
+.recap-bars span.now::after {
+  animation: recap-fill var(--d) linear forwards;
+}
+.recap-bars span.now.paused::after {
+  animation-play-state: paused;
+}
+@keyframes recap-fill {
+  to {
+    transform: none;
+  }
+}
+html.lite .recap-bars span.now::after {
+  transform: scaleX(0.5);
+}
+.recap-close {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 22px);
+  right: 12px;
+  color: #fff;
+}
+.recap-slide {
+  align-self: center;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 12px;
+  max-width: 520px;
+  width: 100%;
+  margin: 0 auto;
+  animation: recap-in 0.6s var(--m-out, ease-out) both;
+}
+@keyframes recap-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.97);
+  }
+}
+.recap-eyebrow {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(244, 220, 241, 0.85);
+}
+.recap-big {
+  font-size: clamp(3.4rem, 18vw, 6.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  background: linear-gradient(180deg, #fff, #f7c4ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.recap-unit {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.recap-sub {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.75);
+}
+.recap-cover {
+  width: min(62vw, 300px);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 24px;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.7), 0 0 60px rgba(255, 79, 191, 0.25);
+}
+.recap-cover.round {
+  border-radius: 50%;
+}
+.recap-cover--none {
+  display: grid;
+  place-items: center;
+  background: var(--grad);
+}
+.recap-title {
+  margin: 6px 0 0;
+  font-size: 1.7rem;
+}
+.recap-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+}
+.recap-list li {
+  grid-template-columns: 26px 56px minmax(0, 1fr);
+  animation: mp-rise 0.5s var(--m-out, ease-out) both;
+  animation-delay: calc(var(--k) * 0.12s + 0.15s);
+}
+.recap-rank {
+  font-size: 1.3rem;
+  color: #f7c4ff;
+}
+.recap-card {
+  width: auto;
+  max-width: 100%;
+  max-height: 58vh;
+  aspect-ratio: 1080 / 1920;
+  border-radius: 18px;
+  box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.7);
+}
+.recap-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* ---------- Downloads ---------- */
+.dl-active {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.dl-row {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--panel-2);
+}
+.dl-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--violet), var(--pink)) 0 0 / var(--p) 100% no-repeat, rgba(255, 255, 255, 0.1);
+}
+
+/* ---------- Wake up to music ---------- */
+.alarm-card {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px 18px;
+  border-radius: 26px;
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  margin-bottom: 18px;
+}
+.alarm-card.on {
+  background:
+    radial-gradient(80% 100% at 50% 0%, rgba(245, 159, 0, 0.22), transparent 70%),
+    var(--glass);
+}
+.alarm-time {
+  font: inherit;
+  font-size: clamp(2.8rem, 15vw, 4rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  background: none;
+  border: 0;
+  text-align: center;
+  color-scheme: dark;
+}
+.alarm-days {
+  display: flex;
+  gap: 6px;
+}
+.alarm-days button {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 700;
+}
+.alarm-days button.on {
+  background: var(--grad);
+  color: #fff;
+  border-color: transparent;
+}
+.alarm-next {
+  margin: 0;
+  font-weight: 700;
+  color: #ffd8a8;
+}
+.alarm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.chips .chip.on {
+  background: var(--grad);
+  color: #fff;
+  border-color: transparent;
+}
+
+/* ---------- Cast ---------- */
+.cast-btn.on {
+  color: var(--pink);
+  filter: drop-shadow(0 0 8px rgba(255, 79, 191, 0.6));
+}
+.np-head .cast-btn {
+  margin-left: auto;
+}
+.np-head .cast-btn + .np-full-btn {
+  margin-left: 0;
+}
+.cast-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: center;
+  margin: 4px auto 0;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 79, 191, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 79, 191, 0.12);
+  color: #ffd1ef;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+/* ---------- Listen together ---------- */
+.together-start {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 28px 18px;
+  border-radius: 26px;
+  background:
+    radial-gradient(80% 100% at 50% 0%, rgba(217, 53, 198, 0.25), transparent 70%),
+    var(--glass);
+  border: 1px solid var(--glass-edge);
+}
+.together-big {
+  padding: 14px 26px;
+  font-size: 1.05rem;
+}
+.together-start .join-form {
+  width: min(360px, 100%);
+}
+.together-card {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 22px 18px;
+  border-radius: 26px;
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  text-align: center;
+}
+.together-code {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+.together-code small {
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.together-code b {
+  font-size: 2.4rem;
+  letter-spacing: 0.18em;
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.together-card .qr {
+  border-radius: 14px;
+}
+.together-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.together-react {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 18px 0;
+}
+.together-react button {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  font-size: 1.35rem;
+  transition: transform 0.2s var(--m-spring, ease);
+}
+.together-react button:active {
+  transform: scale(0.85);
+}
+.together-floats {
+  position: fixed;
+  right: 18px;
+  bottom: calc(var(--nav-h, 62px) + 120px);
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+  pointer-events: none;
+  z-index: 50;
+}
+.together-float {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(13, 1, 21, 0.75);
+  border: 1px solid var(--glass-edge);
+  font-size: 1.3rem;
+  animation: together-float 3s ease-out forwards;
+}
+.together-float small {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+@keyframes together-float {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.8);
+  }
+  15% {
+    opacity: 1;
+    transform: none;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-40px);
+  }
+}
+.together-leave {
+  display: block;
+  margin: 10px auto 0;
+}
+.alarm-card {
+  grid-template-columns: minmax(0, 1fr);
+  text-align: center;
+}
+.alarm-time {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.alarm-days {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* ============================================================
+   Full effects, made light on the phone (music stuttered in Full):
+   - the song's cover behind everything is blurred once per song (Ambient.jsx),
+     not re-blurred by the graphics chip on every frame
+   - the coloured lights are soft gradients, not blurred circles
+   - while a song plays inside the page (YouTube, the web player), the
+     background holds still, so the music gets the phone's full attention
+   - the full-screen player covers the background: it holds still then too
+   ============================================================ */
+.ambient-art.is-baked {
+  filter: none;
+}
+.orb {
+  filter: none;
+  opacity: 0.55;
+  scale: 1.45;
+}
+.orb--a {
+  background: radial-gradient(circle, var(--c1, #8a3ffc) 0%, color-mix(in srgb, var(--c1, #8a3ffc) 45%, transparent) 30%, transparent 70%);
+}
+.orb--b {
+  background: radial-gradient(circle, var(--c2, #ff4fbf) 0%, color-mix(in srgb, var(--c2, #ff4fbf) 45%, transparent) 30%, transparent 70%);
+}
+.orb--c {
+  background: radial-gradient(circle, var(--c3, #0ea5e9) 0%, color-mix(in srgb, var(--c3, #0ea5e9) 45%, transparent) 30%, transparent 70%);
+  opacity: 0.38;
+}
+html.web-audio .orb,
+html.web-audio .ambient-art,
+html:has(.np.np--open) .orb,
+html:has(.np.np--open) .ambient-art {
+  animation-play-state: paused !important;
+}
+@media (max-width: 1099px) {
+  /* These are solid colour on phones: a blur behind them was invisible work. */
+  .np--open,
+  .topbar {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  /* The floating glass (mini player, tabs, menus): a lighter blur looks the
+     same over the already-soft background and costs far less. */
+  :root {
+    --blur: blur(22px) saturate(170%);
+  }
+}
+
+/* Playback guard (phones and tablets, Full effects): while a song plays inside
+   the page (YouTube songs), the frosted glass becomes tinted glass, as in
+   Light, and the endless decorations rest. YouTube's player runs in the same
+   process as the screen, so this gives the music the phone's full attention
+   and stops the pauses and "loading" Full could cause. Everything returns
+   when the song stops. Page changes and touch feedback stay as they are. */
+@media (pointer: coarse) {
+  html.web-audio:not(.lite) *,
+  html.web-audio:not(.lite) *::before,
+  html.web-audio:not(.lite) *::after {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html.web-audio:not(.lite) {
+    --guard-hi: color-mix(in srgb, var(--scene-c1, #8a3ffc) 22%, #1c1428);
+    --guard-lo: color-mix(in srgb, var(--scene-base, #0d0115) 70%, #140e24);
+    --glass: linear-gradient(155deg, color-mix(in srgb, var(--guard-hi) 80%, transparent), color-mix(in srgb, var(--guard-lo) 88%, transparent) 60%);
+  }
+  html.web-audio:not(.lite) .mobile-nav,
+  html.web-audio:not(.lite) .bar:not(.bar--empty),
+  html.web-audio:not(.lite) .menu {
+    background-color: color-mix(in srgb, var(--scene-c1, #8a3ffc) 10%, #16101f) !important;
+  }
+  html.web-audio:not(.lite) .orb,
+  html.web-audio:not(.lite) .ambient-art,
+  html.web-audio:not(.lite) .bar-disc,
+  html.web-audio:not(.lite) .flow-glow,
+  html.web-audio:not(.lite) .bars i,
+  html.web-audio:not(.lite) .np-art,
+  html.web-audio:not(.lite) .play-btn::after,
+  html.web-audio:not(.lite) .np-media::after {
+    animation-play-state: paused !important;
+  }
+}
+
+/* ---------- Import a song list (Library) ---------- */
+.song-list-open {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+}
+.song-list-open > span {
+  display: grid;
+  flex: 1;
+}
+.song-list-open small {
+  color: var(--muted);
+}
+.song-list-dialog {
+  width: min(520px, 100%);
+  display: grid;
+  gap: 10px;
+}
+.song-list-dialog textarea {
+  width: 100%;
+  min-height: 140px;
+  resize: vertical;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.92rem;
+}
+.song-list-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.song-list-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font: inherit;
+}
+.song-list-help {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--panel-2);
+}
+.song-list-help summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+.song-list-help ol {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.song-list-help b {
+  color: var(--text);
+}
+.song-list-help kbd {
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.06);
+  font: inherit;
+  font-size: 0.82rem;
+}
+.import-progress {
+  margin-bottom: 12px;
+}
+
+/* ---------- Pop-ups: always in front, with a close button ---------- */
+.dialog--portal {
+  /* Drawn at the top of the page (components/Modal.jsx), above the player and tabs. */
+  z-index: 2650;
+  overscroll-behavior: contain;
+}
+.dialog-card,
+.whatsnew-card {
+  position: relative;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.dialog-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+.dialog-x:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.dialog-card > h2:first-of-type,
+.whatsnew-card h2 {
+  padding-right: 40px;
+}
+html.modal-open,
+html.modal-open body {
+  overflow: hidden;
+}
+
+/* ---------- Settings: search, jump bar, features ---------- */
+.settings-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px 4px 14px;
+  margin: 4px 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-edge);
+  background: var(--glass-flat);
+  color: var(--muted);
+}
+.settings-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+.settings-search:focus-within {
+  border-color: rgba(224, 162, 255, 0.5);
+  box-shadow: 0 0 0 4px rgba(173, 62, 240, 0.18);
+}
+.settings-jump {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 6px 0 10px;
+  margin-bottom: 6px;
+  background: linear-gradient(180deg, var(--bg) 70%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent);
+  mask-image: linear-gradient(90deg, #000 90%, transparent);
+}
+.settings-jump::-webkit-scrollbar {
+  display: none;
+}
+.settings-jump .chip {
+  flex: none;
+}
+.settings .panel {
+  scroll-margin-top: 64px;
+}
+.settings-none {
+  padding: 18px 4px;
+}
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.feature-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--text);
+  transition: background 0.2s, transform 0.2s var(--m-out, ease);
+}
+.feature-tile:hover {
+  background: var(--panel-3);
+}
+.feature-tile:active {
+  transform: scale(0.97);
+}
+.feature-tile > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+.feature-tile small {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+.feature-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--grad);
+  color: #fff;
+}
+.feature-more {
+  margin-top: 12px;
+}
+@media (max-width: 767px) {
+  .feature-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .feature-tile {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}
+
+/* ---------- Lyrics: AI meaning after every few lines ---------- */
+.ly-meaning {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 6px 0 16px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border-left: 3px solid var(--pink);
+  background: linear-gradient(135deg, rgba(138, 63, 252, 0.16), rgba(255, 79, 191, 0.08));
+  color: #f4dcf1;
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.45;
+  animation: mp-rise 0.45s var(--m-out, ease-out) both;
+}
+.ly-meaning .icon {
+  flex: none;
+  color: var(--pink);
+  transform: translateY(2px);
+}
+.ly-meaning--head {
+  border-left-color: var(--violet);
+  font-weight: 600;
+}
+.ly-plain--explained {
+  white-space: normal;
+}
+.ly-plain-line {
+  margin: 0 0 4px;
+}
+
+/* ---------- Song cover as background: clearly the cover, and the glass matches it ---------- */
+.ambient--artwork .ambient-art.is-baked {
+  opacity: 1;
+}
+.ambient--artwork .ambient-dim {
+  opacity: calc(var(--dim, 0.25) * 0.7);
+}
+.ambient--artwork::after {
+  background: radial-gradient(140% 110% at 50% 40%, transparent 45%, rgba(8, 3, 12, 0.6) 100%);
+}
+html.cover-bg {
+  --glass: linear-gradient(155deg, color-mix(in srgb, var(--scene-c1) 14%, rgba(255, 255, 255, 0.06)), color-mix(in srgb, var(--scene-c1) 6%, rgba(0, 0, 0, 0.1)) 60%);
+  --glass-edge: color-mix(in srgb, var(--scene-c1) 30%, rgba(255, 255, 255, 0.1));
+}
+
+/* Neevora Wrapped: month-by-month chart and personality (pages/Recap.jsx) */
+.recap-big--words {
+  font-size: clamp(2.2rem, 11vw, 4.2rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.recap-months {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 6px;
+  align-items: end;
+  height: 46vh;
+  max-height: 340px;
+  width: 100%;
+  margin: 18px 0 8px;
+}
+.recap-months span {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  height: 100%;
+  justify-items: center;
+  gap: 6px;
+}
+.recap-months i {
+  align-self: end;
+  width: 100%;
+  height: var(--h);
+  border-radius: 8px 8px 3px 3px;
+  background: rgba(255, 255, 255, 0.35);
+  transform-origin: bottom;
+  animation: stats-grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--k) * 60ms);
+}
+.recap-months span.best i {
+  background: linear-gradient(180deg, #ffd166, #ff4fbf);
+  box-shadow: 0 0 24px rgba(255, 79, 191, 0.6);
+}
+.recap-months em {
+  font-style: normal;
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+@keyframes stats-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+html.lite .recap-months i {
+  animation: none;
+}
+
+/* The Wrapped pop-up (components/WrappedPrompt.jsx) */
+.wrapped-prompt {
+  text-align: center;
+  max-width: 380px;
+}
+.wrapped-prompt-art {
+  display: grid;
+  place-items: center;
+  height: 150px;
+  margin: -6px -6px 16px;
+  border-radius: 20px;
+  background:
+    radial-gradient(70% 90% at 85% 10%, rgba(255, 79, 191, 0.75), transparent 60%),
+    radial-gradient(70% 90% at 10% 90%, rgba(138, 63, 252, 0.8), transparent 60%),
+    radial-gradient(50% 60% at 50% 50%, rgba(255, 209, 102, 0.45), transparent 70%),
+    #16031f;
+}
+.wrapped-prompt-art span {
+  font-size: 3.6rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: #fff;
+  text-shadow: 0 6px 30px rgba(255, 79, 191, 0.6);
+}
+.wrapped-prompt-eyebrow {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.wrapped-prompt h2 {
+  margin: 6px 0 8px;
+}
+.wrapped-prompt-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+/* Search: voice button and "find the song from its lyrics" (pages/Search.jsx) */
+.search-mic {
+  color: var(--accent);
+}
+.lyrics-finder {
+  margin: 10px 0 4px;
+}
+.lyrics-finder-ask {
+  --mood: #8a3ffc;
+}
+.lyrics-finder-busy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lyrics-finder-results {
+  display: grid;
+  gap: 6px;
+}
+.lyrics-finder-results h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+.lyrics-finder-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 14px;
+  text-align: left;
+  color: inherit;
+  background: var(--panel-3);
+  cursor: pointer;
+}
+.lyrics-finder-row > svg {
+  justify-self: center;
+  color: var(--accent);
+}
+.lyrics-finder-row span {
+  display: grid;
+  min-width: 0;
+}
+.lyrics-finder-row small {
+  color: var(--muted);
+}
+
+/* Profile: links to Stats, Leaderboard and Wrapped */
+.profile-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}

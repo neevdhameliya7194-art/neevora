@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0d0115" />
+    <meta name="description" content="Neevora — search and stream music, build playlists, and discover what's trending." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Neevora" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preload" href="/fonts/jakarta-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <style>html,body{background:#0d0115;margin:0}.boot{background:radial-gradient(60% 45% at 50% 45%,#2a0838 0%,#0d0115 70%);place-items:center;display:grid;position:fixed;inset:0}.boot img{border-radius:40px;width:168px;height:168px;animation:1.6s ease-in-out infinite alternate boot;box-shadow:0 0 80px #ad3ef066}@keyframes boot{0%{opacity:.9;transform:scale(.97)}to{opacity:1;transform:scale(1.01)}}@media (prefers-reduced-motion:reduce){.boot img{animation:none}}</style>
+    <title>Neevora</title>
+    <script type="module" crossorigin src="/assets/index-DragTKvx.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-XKyaHtl9.js">
+    <link rel="modulepreload" crossorigin href="/assets/settings-BNCdaW7f.js">
+    <link rel="modulepreload" crossorigin href="/assets/Icon-C1rqAqtV.js">
+    <link rel="modulepreload" crossorigin href="/assets/server-Ch0VSny6.js">
+    <link rel="modulepreload" crossorigin href="/assets/preload-helper-7y9sWmk5.js">
+    <link rel="modulepreload" crossorigin href="/assets/api-DDxV7EB9.js">
+    <link rel="modulepreload" crossorigin href="/assets/dist-D9JmVlIv.js">
+    <link rel="modulepreload" crossorigin href="/assets/history-DjtO9jTx.js">
+    <link rel="modulepreload" crossorigin href="/assets/downloads-u_jCfhEa.js">
+    <link rel="modulepreload" crossorigin href="/assets/moods-CmiRIVh0.js">
+    <link rel="modulepreload" crossorigin href="/assets/player-Cg65Hnh7.js">
+    <link rel="modulepreload" crossorigin href="/assets/common-Cs8qmEz2.js">
+    <link rel="modulepreload" crossorigin href="/assets/router-ZqNAs7v3.js">
+    <link rel="modulepreload" crossorigin href="/assets/profile-CblWbWkm.js">
+    <link rel="modulepreload" crossorigin href="/assets/together-46fHPUwK.js">
+    <link rel="modulepreload" crossorigin href="/assets/firebase-BGt6vfnt.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-M-4V7Jxr.css">
+  </head>
+  <body>
+    <div id="root"><div class="boot" aria-hidden="true"><img src="/icon-512.png" alt="" /></div></div>
+    <script>
+      // Android app: once the boot logo is actually painted, Android can hand over from its launch icon.
+      (function () {
+        var sent = false;
+        function ready() {
+          if (sent) return;
+          sent = true;
+          try {
+            var p = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.NeevoraUpdater;
+            if (p) p.ready();
+          } catch (e) {}
+        }
+        var img = document.querySelector('.boot img');
+        var painted = function () { requestAnimationFrame(function () { requestAnimationFrame(ready); }); };
+        if (img && img.decode) img.decode().then(painted, painted);
+        else painted();
+        setTimeout(ready, 3000);
+      })();
+    </script>
+  </body>
+</html>

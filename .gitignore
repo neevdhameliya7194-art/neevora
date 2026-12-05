@@ -1,0 +1,20 @@
+node_modules
+dist
+.cache
+.env
+*.log
+data
+share-link.txt
+
+# Android build outputs
+android/app/build
+android/build
+android/.gradle
+apk
+
+# Signing key (back it up privately; never share)
+android/keystore
+.site-build
+
+# Local Claude settings
+.claude

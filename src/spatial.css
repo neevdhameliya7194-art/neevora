@@ -1,0 +1,660 @@
+/* ============================================================
+   Neevora — Spatial UI layer
+   Frosted-glass panels floating with depth over an ambient room
+   lit by the current song's artwork. Loaded after styles.css.
+   ============================================================ */
+:root {
+  --glass: linear-gradient(155deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.045) 60%);
+  --glass-flat: rgba(255, 255, 255, 0.075);
+  --glass-strong: rgba(255, 255, 255, 0.16);
+  --glass-edge: rgba(255, 255, 255, 0.16);
+  --glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+  --depth: 0 40px 90px -20px rgba(0, 0, 0, 0.55), 0 12px 30px rgba(0, 0, 0, 0.25);
+  --depth-lift: 0 50px 100px -20px rgba(0, 0, 0, 0.65), 0 18px 40px rgba(0, 0, 0, 0.3);
+  --blur: blur(44px) saturate(175%);
+  --radius: 30px;
+  --gap: 18px;
+  --bar-h: 80px;
+  --panel: transparent;
+  --panel-2: rgba(255, 255, 255, 0.07);
+  --panel-3: rgba(255, 255, 255, 0.12);
+  --hover: rgba(255, 255, 255, 0.09);
+  --line: rgba(255, 255, 255, 0.1);
+  --muted: #c3bdd6;
+  --dim: #8a84a0;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body {
+  background: #06050b;
+}
+
+/* ---------- The room ---------- */
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--base, #1b1430) 70%, #fff 6%) 0%, #08070e 75%);
+  transition: background 1.2s var(--ease);
+}
+.ambient-layer {
+  position: absolute;
+  inset: 0;
+  animation: art-in 1.4s var(--ease) both;
+}
+.ambient-art {
+  position: absolute;
+  inset: -25%;
+  width: 150%;
+  height: 150%;
+  object-fit: cover;
+  filter: blur(var(--blur, 100px)) saturate(1.9) brightness(0.62);
+  opacity: 0.9;
+  animation: art-in 1.6s var(--ease) both, drift 46s ease-in-out infinite alternate;
+}
+/* Your own photo: shown as a picture, not a colour wash */
+.ambient--photo .ambient-art {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: scale(calc(1.02 + var(--blur-n, 0) / 400));
+  filter: blur(var(--blur, 0px)) saturate(1.1);
+  opacity: 1;
+  animation: art-in 1.2s var(--ease) both, photo-drift 60s ease-in-out infinite alternate;
+}
+.ambient--photo .ambient-layer {
+  display: none;
+}
+.ambient-dim {
+  position: absolute;
+  inset: 0;
+  background: #05040a;
+  opacity: var(--dim, 0.2);
+  transition: opacity 0.4s var(--ease);
+}
+.ambient--still .orb,
+.ambient--still .ambient-art {
+  animation-iteration-count: 1 !important;
+  animation-name: art-in !important;
+}
+@keyframes photo-drift {
+  to {
+    transform: scale(calc(1.08 + var(--blur-n, 0) / 400)) translate(-1%, -1%);
+  }
+}
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.5;
+  animation: float 34s ease-in-out infinite alternate;
+}
+.orb--a {
+  width: 46vw;
+  height: 46vw;
+  left: -10vw;
+  top: -12vw;
+  background: var(--c1, #8a3ffc);
+}
+.orb--b {
+  width: 38vw;
+  height: 38vw;
+  right: -8vw;
+  bottom: -10vw;
+  background: var(--c2, #ff4fbf);
+  animation-delay: -12s;
+}
+.orb--c {
+  width: 28vw;
+  height: 28vw;
+  left: 40vw;
+  top: 30vh;
+  background: var(--c3, #0ea5e9);
+  opacity: 0.32;
+  animation-delay: -22s;
+}
+.ambient::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(130% 100% at 50% 40%, transparent 40%, rgba(4, 3, 8, 0.7) 100%);
+}
+@keyframes art-in {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+@keyframes drift {
+  to {
+    transform: scale(1.12) rotate(6deg) translate(2%, -2%);
+  }
+}
+@keyframes float {
+  to {
+    transform: translate(8vw, 6vh) scale(1.15);
+  }
+}
+
+/* ---------- Floating windows ---------- */
+.app {
+  position: relative;
+  z-index: 1;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: var(--gap) var(--gap) 0;
+}
+.side-block,
+.main,
+.np,
+.bar:not(.bar--empty),
+.bar--empty,
+.menu,
+.settings .panel {
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-hi), var(--depth);
+}
+.side-block,
+.main,
+.np {
+  border-radius: var(--radius);
+}
+.side-block {
+  padding: 16px 12px;
+}
+.main {
+  scroll-padding-top: 80px;
+}
+
+/* Top bar: dissolves into the window */
+.topbar {
+  background: linear-gradient(180deg, rgba(30, 24, 50, 0.55), rgba(30, 24, 50, 0));
+  backdrop-filter: blur(18px);
+  padding: 16px 26px 14px;
+  mask-image: linear-gradient(180deg, #000 75%, transparent);
+  -webkit-mask-image: linear-gradient(180deg, #000 75%, transparent);
+}
+.round-btn,
+.mode-pill {
+  background: var(--glass-flat);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-hi);
+  transition: background 0.25s var(--ease), transform 0.25s var(--ease);
+}
+.round-btn {
+  width: 38px;
+  height: 38px;
+}
+.round-btn:hover,
+.mode-pill:hover {
+  background: var(--glass-strong);
+  transform: scale(1.06);
+}
+
+/* ---------- Sidebar ---------- */
+.side-link {
+  border-radius: 999px;
+  padding: 11px 16px;
+  transition: background 0.25s var(--ease), color 0.2s;
+}
+.side-link:hover {
+  background: var(--hover);
+}
+.side-link.active {
+  background: rgba(255, 255, 255, 0.17);
+  box-shadow: var(--glass-hi);
+}
+.side-item {
+  border-radius: 18px;
+  padding: 8px;
+}
+.side-item.active {
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: var(--glass-hi);
+}
+.side-item .cover {
+  border-radius: 12px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+.side-settings {
+  border-radius: 999px;
+  border-top: 0;
+  margin-top: 8px;
+  padding-top: 11px;
+}
+
+/* ---------- Gaze light: a soft glow that follows the pointer ---------- */
+.card,
+.tile,
+.track,
+.np-card,
+.top-result,
+.side-item,
+.mood,
+.q-row,
+.chip,
+.btn,
+.lib-liked,
+.side-link {
+  position: relative;
+}
+.card::before,
+.tile::before,
+.track:not(.track--head)::before,
+.np-card::before,
+.top-result::before,
+.side-item::before,
+.mood::before,
+.q-row::before,
+.chip::before,
+.btn::before,
+.lib-liked::before,
+.side-link::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.14), transparent 65%);
+  opacity: 0;
+  transition: opacity 0.35s var(--ease);
+}
+.card:hover::before,
+.tile:hover::before,
+.track:hover::before,
+.np-card:hover::before,
+.top-result:hover::before,
+.side-item:hover::before,
+.mood:hover::before,
+.q-row:hover::before,
+.chip:hover::before,
+.btn:hover::before,
+.lib-liked:hover::before,
+.side-link:hover::before {
+  opacity: 1;
+}
+
+/* ---------- Depth on hover: tilt + lift ---------- */
+.card,
+.mood,
+.top-result,
+.lib-liked {
+  transform: perspective(900px) translateY(var(--lift, 0)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.35s var(--ease), background 0.3s var(--ease), box-shadow 0.35s var(--ease);
+  will-change: transform;
+}
+.card:hover,
+.mood:hover,
+.top-result:hover,
+.lib-liked:hover {
+  --lift: -6px;
+}
+.mood:hover {
+  filter: none;
+}
+
+/* ---------- Hero (album / artist / playlist header) ---------- */
+.hero {
+  margin: 4px 0 8px;
+  border-radius: 26px;
+  padding: 30px;
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-hi);
+}
+.hero::before {
+  opacity: 0.75;
+}
+.hero::after {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(8, 6, 16, 0.45));
+}
+.hero-art {
+  border-radius: 22px;
+  box-shadow: var(--depth-lift);
+  transform: translateZ(0);
+}
+.hero-art.round {
+  border-radius: 50%;
+}
+.hero-title {
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  text-shadow: 0 6px 30px rgba(0, 0, 0, 0.35);
+}
+.greeting,
+.page-title {
+  font-weight: 700;
+}
+
+/* ---------- Buttons ---------- */
+.icon-btn {
+  transition: color 0.2s, background 0.25s var(--ease), transform 0.2s var(--ease);
+}
+.icon-btn:hover:not(:disabled) {
+  background: var(--hover);
+}
+.btn,
+.chip {
+  background: var(--glass-flat);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-hi);
+  transition: background 0.25s var(--ease), transform 0.25s var(--ease);
+}
+.btn:hover,
+.chip:hover {
+  background: var(--glass-strong);
+  border-color: var(--glass-edge);
+  transform: scale(1.03);
+}
+.btn--accent {
+  background: linear-gradient(135deg, rgba(138, 63, 252, 0.85), rgba(255, 79, 191, 0.85));
+  border-color: rgba(255, 255, 255, 0.25);
+}
+.btn--danger {
+  color: #ffb3b3;
+}
+.play-big {
+  width: 62px;
+  height: 62px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25) inset, 0 14px 40px rgba(138, 63, 252, 0.55);
+  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease);
+}
+.play-big:hover {
+  transform: scale(1.08);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35) inset, 0 18px 50px rgba(255, 79, 191, 0.6);
+}
+.play-btn {
+  box-shadow: 0 6px 20px rgba(255, 255, 255, 0.18);
+}
+
+/* ---------- Lists ---------- */
+.track {
+  border-radius: 18px;
+  transition: background 0.25s var(--ease);
+}
+.track.is-current {
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: var(--glass-hi);
+}
+.track--head {
+  border-radius: 0;
+  border-bottom-color: var(--line);
+}
+.track-art {
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+.q-row {
+  border-radius: 16px;
+}
+.q-row img {
+  border-radius: 10px;
+}
+
+/* ---------- Cards, tiles, moods ---------- */
+.card {
+  border-radius: 24px;
+  padding: 12px;
+}
+.card:hover {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: var(--glass-hi), var(--depth);
+}
+.card-art {
+  border-radius: 18px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+}
+.card-art.round {
+  border-radius: 50%;
+}
+.card-play,
+.tile-play {
+  background: rgba(255, 255, 255, 0.9);
+  color: #120f1c;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(10px);
+}
+.card--new .card-art {
+  border-radius: 18px;
+}
+.tile {
+  border-radius: 20px;
+  background: var(--glass-flat);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-hi);
+  transition: background 0.25s var(--ease), transform 0.25s var(--ease);
+}
+.tile:hover {
+  background: var(--glass-strong);
+  transform: translateY(-2px);
+}
+.tile .cover {
+  border-radius: 14px;
+  margin-left: 6px;
+  width: 52px;
+  height: 52px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+.mood {
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -30px 50px rgba(0, 0, 0, 0.12), var(--depth);
+}
+.mood::after {
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.2);
+}
+.lib-liked {
+  border-radius: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: var(--glass-hi), var(--depth);
+}
+.top-result {
+  border-radius: 26px;
+  background: var(--glass-flat);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-hi);
+}
+.top-result:hover {
+  background: var(--glass-strong);
+}
+.top-result > img {
+  border-radius: 18px;
+}
+
+/* ---------- Search field ---------- */
+.search-box {
+  height: 58px;
+  background: var(--glass-flat);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-hi), 0 14px 40px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(20px);
+}
+.search-box:focus-within {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow: var(--glass-hi), 0 0 0 4px rgba(180, 132, 255, 0.18), 0 14px 40px rgba(0, 0, 0, 0.25);
+}
+
+/* ---------- Now playing ---------- */
+.np-media {
+  border-radius: 22px;
+  box-shadow: var(--depth-lift);
+}
+.np-tabs button {
+  background: var(--glass-flat);
+  border: 1px solid var(--glass-edge);
+}
+.np-tabs button.on {
+  background: rgba(255, 255, 255, 0.92);
+  color: #120f1c;
+}
+.np-card {
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.np-card:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.np-album img,
+.np-next-row img {
+  border-radius: 12px;
+}
+
+/* ---------- Player: a floating ornament ---------- */
+.bar,
+.bar--empty {
+  justify-self: center;
+  align-self: center;
+  margin: 0 0 var(--gap);
+  border-radius: 999px;
+}
+.bar {
+  width: min(1180px, 100%);
+  height: var(--bar-h);
+  padding: 0 22px 0 12px;
+}
+.bar--empty {
+  height: 52px;
+  padding: 0 26px;
+}
+.bar-art {
+  border-radius: 50%;
+  width: 56px;
+  height: 56px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+/* ---------- Floating overlays ---------- */
+.menu {
+  border-radius: 22px;
+  padding: 7px;
+  background: linear-gradient(155deg, rgba(60, 50, 90, 0.72), rgba(30, 24, 46, 0.8));
+}
+.menu-item {
+  border-radius: 14px;
+}
+.toast {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(20px);
+  color: #120f1c;
+}
+.settings .panel {
+  border-radius: 26px;
+}
+.select {
+  background: var(--glass-flat);
+  border-radius: 14px;
+}
+.select option {
+  background: #1d1a28;
+}
+.skel {
+  border-radius: 14px;
+}
+
+/* ---------- Tablet ---------- */
+@media (max-width: 1099px) {
+  .np {
+    border-radius: 26px;
+    bottom: calc(var(--bar-h) + var(--gap) + 14px);
+    right: var(--gap);
+  }
+  .np:not(.np--open) .np-media {
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .np--open {
+    border-radius: 0;
+    background: rgba(10, 8, 20, 0.42);
+    backdrop-filter: blur(60px) saturate(170%);
+  }
+}
+
+/* ---------- Phone ---------- */
+@media (max-width: 767px) {
+  :root {
+    --bar-h: 66px;
+    --nav-h: 62px;
+    --gap: 10px;
+  }
+  .app {
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    padding: 0;
+  }
+  .main {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    border-radius: 0;
+  }
+  .topbar {
+    padding: 12px 16px;
+    padding-top: calc(12px + env(safe-area-inset-top));
+  }
+  .hero {
+    margin: 4px 0 8px;
+    padding: 20px 16px 16px;
+  }
+  .bar {
+    justify-self: stretch;
+    width: auto;
+    min-width: 0;
+    margin: 0 12px 8px;
+    border-radius: 24px;
+    padding: 0 10px;
+  }
+  .bar-art {
+    width: 46px;
+    height: 46px;
+  }
+  .bar-line {
+    left: 22px;
+    right: 22px;
+    bottom: 4px;
+  }
+  .mobile-nav {
+    margin: 0 12px calc(10px + env(safe-area-inset-bottom));
+    height: var(--nav-h);
+    padding-bottom: 0;
+    border-radius: 24px;
+    background: var(--glass);
+    backdrop-filter: var(--blur);
+    border: 1px solid var(--glass-edge);
+    box-shadow: var(--glass-hi), var(--depth);
+  }
+  .mobile-nav a.active {
+    color: #fff;
+  }
+  .mobile-nav a.active .icon {
+    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.6));
+  }
+  .np:not(.np--open) {
+    right: 12px;
+    bottom: calc(var(--bar-h) + var(--nav-h) + 30px + env(safe-area-inset-bottom));
+  }
+  .toasts {
+    bottom: calc(var(--bar-h) + var(--nav-h) + 34px);
+  }
+  .track {
+    padding: 6px 8px;
+  }
+  .card {
+    padding: 6px;
+    border-radius: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .mood,
+  .top-result,
+  .lib-liked {
+    transform: none !important;
+  }
+}

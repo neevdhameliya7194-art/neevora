@@ -1,0 +1,61 @@
+# Builds Neevora for iPad and iPhone (an .ipa file) on GitHub's free Mac computers.
+# Building an iOS app needs Apple's Xcode, which only runs on a Mac; GitHub lends one.
+#   Free: public repositories have unlimited minutes; private ones get 2,000 a
+#   month on the free plan, and Mac minutes count 10× (about 20 builds a month).
+#   Keep the repository private if Neev's songs (media/originals) shouldn't be public.
+#   .env, the Android signing key and data/ are never uploaded (see .gitignore).
+#
+# Run it: GitHub → Actions → "iPad and iPhone app" → Run workflow. When it's done,
+# download "Neevora-ios" from the run's Artifacts.
+#
+# The .ipa is unsigned. To install it on your own iPad for free, sign it with your
+# Apple ID using Sideloadly (works on Windows) or AltStore. With a free Apple ID the
+# app runs for 7 days, then has to be signed again (re-run Sideloadly). The App Store
+# or TestFlight need Apple's paid Developer Program, which Neevora doesn't use.
+name: iPad and iPhone app
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Prepare the iOS project (screens, Neev's songs, icon, version)
+        run: npm run ios
+
+      - name: Build the app (unsigned)
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package the .ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          VERSION=$(node -p "require('./package.json').version")
+          zip -qry "Neevora-v${VERSION}-ios-unsigned.ipa" Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Neevora-ios
+          path: Neevora-*-ios-unsigned.ipa
+          retention-days: 14

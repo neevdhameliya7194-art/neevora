@@ -1,0 +1,124 @@
+apply plugin: 'com.android.application'
+
+// Neevora's version comes from package.json ("1.2.3" -> versionCode 10203),
+// so every release installs over the previous one.
+def neevoraVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
+// The free cloud helper's address (neevora-app.json), for background update checks.
+def neevoraCloud = new groovy.json.JsonSlurper().parse(file('../../neevora-app.json')).cloud ?: ''
+def neevoraCode = neevoraVersion.tokenize('.').collect { it as int }.with { it[0] * 10000 + it[1] * 100 + it[2] }
+
+android {
+    namespace = "com.neevora.music"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.neevora.music"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode neevoraCode
+        versionName neevoraVersion
+        buildConfigField "String", "NEEVORA_CLOUD", "\"${neevoraCloud}\""
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    // Every Neevora build is signed with the same key (android/keystore, keep a backup!),
+    // so updates install over the app already on the phone.
+    buildFeatures {
+        buildConfig true
+    }
+    // Published builds are "release" builds: not debuggable, and signed in every
+    // scheme (v1 + v2 + v3) so all Android phones and Play Protect accept them.
+    signingConfigs {
+        debug {
+            storeFile file('../keystore/neevora.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+        neevora {
+            storeFile file('../keystore/neevora.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+            enableV1Signing true
+            enableV2Signing true
+            enableV3Signing true
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+        release {
+            signingConfig signingConfigs.neevora
+            debuggable false
+            minifyEnabled false
+            // Phones use ARM chips; the x86 copies are only for computer emulators.
+            ndk {
+                abiFilters 'arm64-v8a', 'armeabi-v7a'
+            }
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+    // The on-device translator (ML Kit, Lyrics Meaning) brings large native
+    // libraries: keep them compressed in the APK, so the download stays small.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+    lint {
+        // Don't stop a release build over lint warnings.
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    // Background update checks (new-version notifications)
+    implementation "androidx.work:work-runtime:2.10.5"
+    // Background music player for songs artists allow apps to stream (Audius, Community)
+    implementation "androidx.media3:media3-exoplayer:1.11.1"
+    implementation "androidx.media3:media3-session:1.11.1"
+    // Cast to TV and speakers (Google Cast: the standard media receiver plays the stream)
+    implementation "com.google.android.gms:play-services-cast-framework:22.1.0"
+    implementation "androidx.mediarouter:mediarouter:1.7.0"
+    // "Continue with Google": Android's account picker (Credential Manager)
+    implementation "androidx.credentials:credentials:1.5.0"
+    implementation "androidx.credentials:credentials-play-services-auth:1.5.0"
+    implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1"
+    // Private Listening Vault: fingerprint / face / screen-lock prompt
+    implementation "androidx.biometric:biometric:1.1.0"
+    // Lyrics translation on the phone (ML Kit: free, no Firebase or account)
+    implementation "com.google.mlkit:language-id:17.0.6"
+    implementation "com.google.mlkit:translate:17.0.3"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

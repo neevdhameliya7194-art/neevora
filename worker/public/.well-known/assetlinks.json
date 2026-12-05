@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.neevora.music",
+      "sha256_cert_fingerprints": [
+        "2D:EC:8E:C1:28:98:F3:B6:D8:FF:62:4A:A8:7A:AA:88:C9:66:2A:42:20:80:A2:1E:43:67:FD:59:E4:65:94:2C"
+      ]
+    }
+  }
+]

@@ -1,0 +1,16 @@
+/app/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache
+
+/
+  Cache-Control: no-cache
+
+/index.html
+  Cache-Control: no-cache
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/media/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=86400
