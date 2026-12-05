@@ -87,6 +87,11 @@ export function makeRecap({ from, to }) {
   let plays = 0;
   let ms = 0;
   let fresh = 0;
+  // For the story: the first song of the period, the biggest day, and the song
+  // played most times in a single day ("on repeat").
+  let first = null;
+  const perDay = new Map(); // day -> { plays, ms }
+  let repeat = null;
   for (const e of allSongs()) {
     const n = playsWithin(e, from, to);
     if (!n) continue;
@@ -113,16 +118,28 @@ export function makeRecap({ from, to }) {
         if (!M.top || k > M.top.plays) M.top = { track: e.t, plays: k };
       }
     }
+    const songDays = new Map();
     for (const t of e.times) {
       if (t < from || t >= to) continue;
       const d = new Date(t);
+      const day = d.toDateString();
       hours[d.getHours()]++;
-      days.add(d.toDateString());
+      days.add(day);
+      if (!first || t < first.at) first = { track: e.t, at: t };
+      const D = perDay.get(day) || { plays: 0, ms: 0, at: t };
+      D.plays++;
+      D.ms += Math.min(e.t.duration || 210000, 360000);
+      perDay.set(day, D);
+      songDays.set(day, (songDays.get(day) || 0) + 1);
     }
+    for (const [day, k] of songDays) if (k >= 3 && (!repeat || k > repeat.plays)) repeat = { track: e.t, plays: k, at: perDay.get(day).at };
   }
   songs.sort((a, b) => b.plays - a.plays);
   const topArtists = [...artists.values()].sort((a, b) => b.plays - a.plays).slice(0, 5);
-  const topGenres = [...genres.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([g]) => g);
+  const genreList = [...genres.entries()].sort((a, b) => b[1] - a[1]);
+  const topGenres = genreList.slice(0, 3).map(([g]) => g);
+  const genreTotal = genreList.reduce((t, [, n]) => t + n, 0);
+  const bigDay = [...perDay.values()].sort((a, b) => b.ms - a.ms)[0] || null;
   // When you listen most: morning, afternoon, evening or night.
   const parts = PART.map(([a, b, name]) => [name, hours.reduce((s, v, h) => s + ((h >= a && h < b) || (b > 24 && h < b - 24) ? v : 0), 0)]);
   const when = parts.sort((a, b) => b[1] - a[1])[0];
@@ -147,6 +164,12 @@ export function makeRecap({ from, to }) {
     days: days.size,
     streak,
     fresh,
+    first,
+    bigDay: bigDay && bigDay.plays >= 3 ? { at: bigDay.at, plays: bigDay.plays, minutes: Math.round(bigDay.ms / 60000) } : null,
+    repeat,
+    hours,
+    genreShares: genreTotal ? genreList.slice(0, 4).map(([name, n]) => ({ name, share: Math.round((n / genreTotal) * 100) })) : [],
+    artistShare: topArtists[0] ? Math.round((topArtists[0].plays / Math.max(1, plays)) * 100) : 0,
     months: isYear ? months.map((M, i) => ({ name: MONTHS[i], minutes: Math.round(M.ms / 60000), top: M.top })) : null,
   };
 }

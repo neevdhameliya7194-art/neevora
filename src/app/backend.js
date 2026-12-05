@@ -95,7 +95,8 @@ const profileOf = (me) => ({
   history: me.history.slice(-200).reverse(), // newest first
 });
 // The owner's viewer sheet (in the cloud) gets the name, age and plays.
-const syncProfile = (me) => queue('POST', '/viewers', { id: me.id, name: me.name, age: me.age, joined: me.joined });
+// (A new name or age needs the signed-in account's proof.)
+const syncProfile = (me) => queue('POST', '/viewers', { id: me.id, name: me.name, age: me.age, joined: me.joined }, { auth: true });
 
 function viewers(method, parts, params, body) {
   const [, id, sub] = parts;

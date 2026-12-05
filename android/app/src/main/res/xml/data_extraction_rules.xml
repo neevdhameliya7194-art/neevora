@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer: what goes into Google backups and phone-to-phone transfers.
+     Left out: the sign-in (so a restored copy can't sign in as the listener; they sign
+     in again) and downloaded songs (too big, and they can be downloaded again). -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="app_webview/Default/IndexedDB/" />
+        <exclude domain="file" path="downloads/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="app_webview/Default/IndexedDB/" />
+        <exclude domain="file" path="downloads/" />
+    </device-transfer>
+</data-extraction-rules>

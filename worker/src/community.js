@@ -187,7 +187,7 @@ function details(b, partial) {
 // Serves a stored file, answering "Range" requests so players can seek.
 async function serveFile(env, key, type, size, req) {
   const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') || '');
-  const base = { ...CORS, 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=31536000, immutable' };
+  const base = { ...CORS, 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' };
   if (!range) {
     const body = await env.MEDIA.get(key, { type: 'stream' });
     if (!body) return fail(404, 'This song is no longer available');
@@ -228,7 +228,7 @@ export async function community(req, env, parts, allowed, device, meter) {
       if (!lib?.cover_v) return fail(404, 'No cover');
       const { value, metadata } = await env.MEDIA.getWithMetadata('cover:' + id, { type: 'stream' });
       if (!value) return fail(404, 'No cover');
-      return new Response(value, { headers: { ...CORS, 'Content-Type': metadata?.type || 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable' } });
+      return new Response(value, { headers: { ...CORS, 'Content-Type': metadata?.type || 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' } });
     }
     if (kind === 'libraries' && !id && m === 'GET') {
       const q = text(url.searchParams.get('q'), 60).toLowerCase();

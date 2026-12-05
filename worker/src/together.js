@@ -87,6 +87,7 @@ export async function together(req, env, parts, allowed, device) {
 export class TogetherRoom {
   constructor(state) {
     this.ctx = state;
+    this.rates = new WeakMap(); // messages per person, for the flood limit
   }
 
   async get(k, d = null) {
@@ -144,7 +145,9 @@ export class TogetherRoom {
     if (!key) return fail(404, 'This room has ended');
     const role = url.searchParams.get('role') === 'host' ? 'host' : 'guest';
     if (role === 'host' && url.searchParams.get('key') !== key) return fail(403, 'Only the host can do that');
-    if (this.ctx.getWebSockets().length >= MAX_MEMBERS) return fail(429, 'This room is full');
+    // Guests can't fill the room so the host can't get back in.
+    if (role === 'guest' && this.ctx.getWebSockets('guest').length >= MAX_MEMBERS - 1) return fail(429, 'This room is full');
+    if (role === 'host' && this.ctx.getWebSockets('host').length >= 3) return fail(429, 'The host is already here');
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     const id = hex(4);
@@ -164,6 +167,21 @@ export class TogetherRoom {
 
   async webSocketMessage(ws, raw) {
     if (typeof raw !== 'string' || raw.length > 20000) return;
+    // At most 30 messages in 10 seconds from one person (the app sends far
+    // fewer); someone flooding the room is disconnected.
+    const now = Date.now();
+    const rate = this.rates.get(ws) || { from: now, n: 0 };
+    if (now - rate.from > 10000) Object.assign(rate, { from: now, n: 0 });
+    rate.n += 1;
+    this.rates.set(ws, rate);
+    if (rate.n > 30) {
+      try {
+        ws.close(1008, 'Too many messages');
+      } catch {
+        /* already closed */
+      }
+      return;
+    }
     let msg;
     try {
       msg = JSON.parse(raw);

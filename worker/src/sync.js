@@ -13,10 +13,11 @@
 //   POST /sync/delete { idToken }                            -> { ok }     (removes it all from the cloud)
 //
 // Song audio is never stored here: only lists of songs, settings and notes.
-import { verifyIdToken } from './account.js';
+import { emailConfirmed, verifyIdToken } from './account.js';
 
 export const KINDS = ['library', 'prefs', 'hidden', 'journeys', 'capsules', 'smart', 'passport', 'position'];
 const MAX_BYTES = 900 * 1024; // per kind (D1 rows can't be much bigger)
+const MAX_ACCOUNT_BYTES = 3 * 1024 * 1024; // all kinds of one account together
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -25,7 +26,7 @@ const CORS = {
   'Access-Control-Max-Age': '86400',
 };
 
-export async function sync(req, env, parts, allowed) {
+export async function sync(req, env, parts, allowed, device) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
   try {
@@ -40,6 +41,7 @@ export async function sync(req, env, parts, allowed) {
     }
     const claims = await verifyIdToken(body.idToken);
     const uid = claims.sub;
+    if (!emailConfirmed(claims)) return json(403, { error: 'Please confirm your email first: open the link we emailed you.' });
     // Per account: generous for normal use, stops runaway loops.
     if (!(await allowed(env, 'sync:' + uid, 'sync', 240, 3600 * 1000))) return json(429, { error: 'Syncing too often. It will try again shortly.' });
     const action = parts[1];
@@ -62,6 +64,13 @@ export async function sync(req, env, parts, allowed) {
       if (body.data == null || typeof body.data !== 'object') return json(400, { error: 'Missing data' });
       const data = JSON.stringify(body.data);
       if (data.length > MAX_BYTES) return json(413, { error: 'This is too big to sync. Try removing some songs.' });
+      // All of one account's data together stays small, so made-up accounts
+      // can't fill the free database; and one network starts syncing for only
+      // a few new accounts a day.
+      const { results: sizes } = await env.DB.prepare('SELECT kind, length(data) AS n FROM sync WHERE uid = ?').bind(uid).all();
+      const others = sizes.filter((r) => r.kind !== kind).reduce((t, r) => t + r.n, 0);
+      if (others + data.length > MAX_ACCOUNT_BYTES) return json(413, { error: 'Your synced data is too big. Try removing some songs or playlists.' });
+      if (!sizes.length && !(await allowed(env, device, 'sync-new-account', 5, 24 * 3600 * 1000))) return json(429, { error: 'Too many new accounts syncing from here today. Please try again tomorrow.' });
       const base = Number(body.base) || 0;
       const now = Date.now();
       // Saves only if nobody saved since `base` (version 0 = the first save).

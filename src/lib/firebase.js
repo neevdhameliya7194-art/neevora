@@ -107,10 +107,22 @@ export const firebaseSignOut = async () => {
 };
 
 // A fresh ID token for the signed-in account (null if nobody is signed in).
-export async function idToken(user) {
+// force: a brand-new token (e.g. just after the email was confirmed).
+export async function idToken(user, force = false) {
   const { a } = await load();
   // Just after the app opens, the saved sign-in may still be loading.
   if (!user) await a.authStateReady?.();
   const u = user || a.currentUser;
-  return u ? u.getIdToken() : null;
+  return u ? u.getIdToken(force) : null;
 }
+
+// Email accounts: has the emailed confirmation link been opened yet?
+export const needsEmailConfirm = (user) => user?.providerData?.[0]?.providerId === 'password' && !user.emailVerified;
+export const recheckEmail = wrap(async (user) => {
+  await user.reload();
+  return user.emailVerified;
+});
+export const resendConfirmation = wrap(async (user) => {
+  const { auth } = await load();
+  await auth.sendEmailVerification(user);
+});

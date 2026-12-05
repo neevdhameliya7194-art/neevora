@@ -76,14 +76,18 @@ async function meaning(req, env, cache, gate) {
     .filter((l) => l && l !== '♪')
     .slice(0, MAX_LINES);
   if (!id || lines.length < 2) return fail(400, 'No lyrics to explain');
-  const key = `m:${id}:${await hashOf(lines.join('\n'))}`;
+  const title = clean(b.title, 160);
+  const artist = clean(b.artist, 160);
+  // The title and artist go into the AI's instructions, so they're part of the
+  // saved answer's key too: a made-up title can't plant an answer others see.
+  const key = `m:${id}:${await hashOf([title, artist, ...lines].join('\n'))}`;
   const hit = await cache.get(key);
   if (hit) return json(200, hit);
   if (!(await gate())) return busy();
   // Parts of a few lines each (the line numbers let the app place each meaning).
   const groups = [];
   for (let i = 0; i < lines.length; i += GROUP) groups.push({ from: i, to: Math.min(lines.length, i + GROUP) - 1, lines: lines.slice(i, i + GROUP) });
-  const out = await explain(env, { title: clean(b.title, 160), artist: clean(b.artist, 160), groups });
+  const out = await explain(env, { title, artist, groups });
   if (!out) return fail(503, "Couldn't explain this song right now. Try again later.");
   const result = {
     summary: clean(out.summary, 400),

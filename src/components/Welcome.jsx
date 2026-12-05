@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import { Spinner } from './common.jsx';
-import { cancelSignIn, completeProfile, createEmailAccount, signInWithEmail, signInWithGoogle } from '../state/account.js';
+import { cancelSignIn, completeProfile, confirmedEmail, createEmailAccount, resendEmail, signInWithEmail, signInWithGoogle } from '../state/account.js';
 
 // Everyone signs in with Google or email. A brand-new account then tells us
 // its name and age, which make the listener's profile.
 export default function Welcome() {
-  const [step, setStep] = useState('choose'); // choose | email | details
+  const [step, setStep] = useState('choose'); // choose | email | verify | details
   const [suggested, setSuggested] = useState('');
+  const [email, setEmail] = useState('');
 
   const after = (r) => {
-    if (r?.needsDetails) {
+    if (r?.needsVerify) {
+      setEmail(r.email || '');
+      setStep('verify');
+    } else if (r?.needsDetails) {
       setSuggested(r.name || '');
       setStep('details');
     }
@@ -22,6 +26,8 @@ export default function Welcome() {
         <img className="welcome-logo" src="/logo.png" alt="" width="72" height="72" />
         {step === 'details' ? (
           <Details suggested={suggested} onBack={() => cancelSignIn().then(() => setStep('choose'))} />
+        ) : step === 'verify' ? (
+          <Verify email={email} onDone={after} onBack={() => cancelSignIn().then(() => setStep('choose'))} />
         ) : (
           <>
             <h1 id="welcome-title">Welcome to Neevora</h1>
@@ -161,6 +167,39 @@ function EmailForm({ onDone, onBack }) {
         </button>
       </div>
     </form>
+  );
+}
+
+// An email account: confirm the address (the link Firebase emailed) before going on.
+function Verify({ email, onDone, onBack }) {
+  const { busy, error, run } = useAction(onDone);
+  const [note, setNote] = useState('');
+  const resend = () =>
+    run(async () => {
+      setNote('');
+      await resendEmail();
+      setNote('Sent again. It can take a minute; check spam too.');
+    });
+  return (
+    <div className="signin-email">
+      <h1 id="welcome-title">Check your inbox</h1>
+      <p className="welcome-lead">
+        We sent a link to <b>{email || 'your email'}</b>. Open it to confirm it's you, then come back here.
+      </p>
+      <ErrorLine error={error} />
+      {note && <p className="signin-note">{note}</p>}
+      <button type="button" className="btn btn--accent welcome-go" disabled={busy} onClick={() => run(confirmedEmail)}>
+        {busy ? <Spinner size={18} /> : <Icon name="check" size={16} />} I've confirmed my email
+      </button>
+      <div className="signin-links">
+        <button type="button" className="link-btn" disabled={busy} onClick={resend}>
+          Send the email again
+        </button>
+        <button type="button" className="link-btn" onClick={onBack}>
+          ← Use a different account
+        </button>
+      </div>
+    </div>
   );
 }
 

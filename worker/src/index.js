@@ -117,6 +117,17 @@ async function allowed(env, device, kind, max, windowMs) {
   return true;
 }
 
+// Cloudflare's rate limiter (wrangler.toml). If it's missing or has a problem,
+// requests go on: the per-feature limits below still apply.
+async function underLimit(limiter, device) {
+  if (!limiter) return true;
+  try {
+    return (await limiter.limit({ key: device })).success;
+  } catch {
+    return true;
+  }
+}
+
 async function knownViewer(env, id) {
   if (!isId(id)) return false;
   return Boolean(await env.DB.prepare('SELECT 1 FROM viewers WHERE id = ?').bind(id).first());
@@ -201,6 +212,32 @@ async function relay(req, q) {
   return new Response(r.body, { status: r.status, headers: { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 }
 
+// Is this request from the account that owns the profile? A profile with no
+// sign-in account (from before sign-in was needed) has only its private ID.
+async function ownsProfile(env, req, id, b) {
+  const { results } = await env.DB.prepare('SELECT uid FROM accounts WHERE viewer = ?').bind(id).all();
+  if (!results?.length) return true;
+  const claims = await verifyIdToken(b?.idToken || bearer(req));
+  return results.some((a) => a.uid === claims.sub);
+}
+
+// Listening can't add up to more than real time (keeps the leaderboard fair).
+// A play ends at p.at, so it can't have started before this profile's previous
+// play ended (15 s spare for crossfades). A profile counts at most 24 hours of
+// listening a day, and one network (a home, say) at most 72 hours. Plays past
+// that are still kept, with no minutes. Returns the seconds to count.
+const DAY_LISTEN = 24 * 3600;
+const NETWORK_DAY_LISTEN = 72 * 3600;
+async function fairSeconds(db, viewer, device, p) {
+  let secs = p.seconds;
+  const prev = await db.prepare('SELECT MAX(at) AS at FROM plays WHERE viewer = ? AND at <= ?').bind(viewer, p.at).first();
+  if (prev?.at) secs = Math.min(secs, Math.max(0, Math.round((Date.parse(p.at) - Date.parse(prev.at)) / 1000) + 15));
+  const [mine, home] = await Promise.all([budgetUsed(db, 'listen', viewer), budgetUsed(db, 'listen-net', device)]);
+  secs = Math.max(0, Math.min(secs, DAY_LISTEN - mine, NETWORK_DAY_LISTEN - home));
+  if (secs > 0) await Promise.all([budgetSpend(db, 'listen', viewer, secs), budgetSpend(db, 'listen-net', device, secs)]);
+  return secs;
+}
+
 async function body(req) {
   const text = await req.text();
   if (text.length > 16000) throw Object.assign(new Error('Request too large'), { status: 413 });
@@ -244,6 +281,16 @@ export default {
 
       const device = await who(req);
 
+      // ---- Request limits per network (Cloudflare's own counters, no database use) ----
+      // Community song files and covers aren't counted (a page shows many covers).
+      const media = parts[0] === 'community' && (parts[3] === 'audio' || parts[3] === 'cover') && (m === 'GET' || m === 'HEAD');
+      if (!media && !(await underLimit(env.LIMIT, device))) return fail(429, 'Too many requests. Please wait a minute.');
+      // Reads that go through a lot of the database: a shared playlist, a community library.
+      const heavy =
+        m === 'GET' &&
+        ((parts[0] === 'shared' && parts.length === 2) || (parts[0] === 'community' && parts[1] === 'libraries' && parts[2] && !parts[3]));
+      if (heavy && !(await underLimit(env.HEAVY, device))) return fail(429, 'Too many requests. Please wait a minute.');
+
       // ---- Community libraries (songs listeners publish themselves) ----
       // Changes need a real profile: a made-up ID can't get its own song space.
       if (parts[0] === 'community') {
@@ -267,7 +314,7 @@ export default {
       // ---- Open podcasts: a podcast's RSS feed, read for the website (podcasts.js) ----
       if (parts[0] === 'podcast' && parts[1] === 'feed') {
         if (!(await allowed(env, device, 'podfeed', 120, 3600 * 1000))) return fail(429, 'Too many requests. Please wait a little.');
-        return podcastFeed(req, env, q, { json, fail });
+        return podcastFeed(req, env, q, { json, fail, device });
       }
 
       // ---- The leaderboard: who listened most (board.js) ----
@@ -277,7 +324,7 @@ export default {
       }
 
       // ---- Neevora Anywhere: a signed-in listener's data across devices ----
-      if (parts[0] === 'sync') return sync(req, env, parts, allowed);
+      if (parts[0] === 'sync') return sync(req, env, parts, allowed, device);
 
       // ---- Sign-in accounts ----
       if (parts[0] === 'account') {
@@ -290,8 +337,10 @@ export default {
         const b = await body(req);
         if (!isId(b.id)) return fail(400, 'Bad profile');
         const { name, age } = validateProfile(b);
-        const exists = await knownViewer(env, b.id);
-        if (!exists && !(await allowed(env, device, 'new-profile', 5, 3600 * 1000))) return fail(429, 'Too many new profiles from this device. Please try again later.');
+        const old = await env.DB.prepare('SELECT name, age FROM viewers WHERE id = ?').bind(b.id).first();
+        if (!old && !(await allowed(env, device, 'new-profile', 5, 3600 * 1000))) return fail(429, 'Too many new profiles from this device. Please try again later.');
+        // Renaming (or a new age) needs the owning account's proof, not just the profile ID.
+        if (old && (old.name !== name || Number(old.age) !== age) && !(await ownsProfile(env, req, b.id, b))) return fail(403, 'Only the account that owns this profile can change it');
         const joined = /^\d{4}-\d{2}-\d{2}T/.test(b.joined || '') ? b.joined : now();
         await env.DB.prepare(
           `INSERT INTO viewers (id, name, age, joined, last_seen) VALUES (?, ?, ?, ?, ?)
@@ -304,13 +353,9 @@ export default {
         if (!isId(id)) return fail(400, 'Bad profile');
         // A profile tied to a sign-in account (with its data on every device) is
         // deleted only with that account's proof, not with the profile ID alone.
-        const linked = await env.DB.prepare('SELECT uid FROM accounts WHERE viewer = ?').bind(id).all();
-        if (linked.results?.length) {
-          const b = await body(req).catch(() => ({}));
-          const claims = await verifyIdToken(b.idToken || bearer(req));
-          if (!linked.results.some((a) => a.uid === claims.sub)) return fail(403, 'Only the account that owns this profile can delete it');
-        }
-        await env.DB.batch([
+        const b = await body(req).catch(() => ({}));
+        if (!(await ownsProfile(env, req, id, b))) return fail(403, 'Only the account that owns this profile can delete it');
+        const done = await env.DB.batch([
           env.DB.prepare('DELETE FROM plays WHERE viewer = ?').bind(id),
           env.DB.prepare('DELETE FROM board WHERE viewer = ?').bind(id),
           // Neevora Anywhere data of the account tied to this profile goes too.
@@ -319,7 +364,8 @@ export default {
           env.DB.prepare('DELETE FROM viewers WHERE id = ?').bind(id),
         ]);
         // A deleted profile leaves the leaderboard at once, not when the cache runs out.
-        await forgetBoard(env);
+        // (Only when a profile was really deleted: a made-up ID changes nothing.)
+        if (done.at(-1)?.meta?.changes) await forgetBoard(env);
         return json(200, { ok: true });
       }
       if (parts[0] === 'plays' && m === 'POST') {
@@ -338,6 +384,7 @@ export default {
         // (Durations are in ms; a small number is taken as seconds, from older song sources.)
         const songSecs = p.duration > 20000 ? p.duration / 1000 : p.duration;
         if (songSecs > 0) p.seconds = Math.min(p.seconds, Math.round(songSecs) + 30);
+        p.seconds = await fairSeconds(env.DB, b.viewer, device, p);
         await env.DB.batch([
           env.DB.prepare('INSERT INTO plays (viewer, at, track_id, title, artist, album, seconds) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(b.viewer, p.at, p.trackId, p.title, p.artist, p.album, p.seconds),
           env.DB.prepare('UPDATE viewers SET last_seen = ? WHERE id = ?').bind(now(), b.viewer),

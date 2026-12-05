@@ -98,6 +98,9 @@ export async function syncChannel(env, ch, meter, force = false) {
 export async function freshen(env, lib, meter) {
   const ch = await env.DB.prepare('SELECT * FROM cchannels WHERE lib = ?').bind(lib).first();
   if (!ch || Date.now() - ch.synced < CHECK_EVERY || !env.YOUTUBE_API_KEY) return;
+  // Only one visit does the refresh: many at once can't each spend YouTube quota.
+  const claim = await env.DB.prepare('UPDATE cchannels SET synced = ? WHERE lib = ? AND synced = ?').bind(Date.now(), lib, ch.synced).run();
+  if (!claim.meta?.changes) return;
   try {
     await syncChannel(env, ch, meter);
   } catch (e) {
@@ -123,4 +126,4 @@ export const ownerEmails = (env) =>
     .split(',')
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
-export const isOwnerAccount = (env, claims) => Boolean(claims?.email && claims.email_verified !== false && ownerEmails(env).includes(String(claims.email).toLowerCase()));
+export const isOwnerAccount = (env, claims) => Boolean(claims?.email && claims.email_verified === true && ownerEmails(env).includes(String(claims.email).toLowerCase()));

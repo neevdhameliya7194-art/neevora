@@ -83,6 +83,7 @@ public class CapsuleReminderWorker extends Worker {
         if (open == null) open = new Intent(ctx, MainActivity.class);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         open.putExtra("neevora_open", url);
+        open.putExtra("neevora_open_key", MainActivity.openKey(ctx));
         int code = ("capsule-" + id).hashCode();
         PendingIntent tap = PendingIntent.getActivity(ctx, code, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         String body = text == null ? "" : text;

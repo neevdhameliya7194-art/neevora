@@ -1065,3 +1065,334 @@ html.lite .recap-months i {
   gap: 10px;
   margin: 18px 0;
 }
+
+/* ---------- Wrapped story, more alive (pages/Recap.jsx) ---------- */
+/* Each slide's own colours, with two slow-drifting glows. */
+.recap-story {
+  background: var(--bg, #12021b);
+  transition: background-color 0.6s ease;
+}
+.recap-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(65% 45% at 85% 12%, color-mix(in srgb, var(--c1) 55%, transparent), transparent 70%),
+    radial-gradient(70% 50% at 10% 88%, color-mix(in srgb, var(--c2) 55%, transparent), transparent 70%),
+    var(--bg);
+  animation: mp-fade 0.7s ease-out both;
+}
+.recap-bg::before,
+.recap-bg::after {
+  content: '';
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.35;
+  background: var(--c1);
+  top: -30vmax;
+  left: -20vmax;
+  animation: recap-drift 14s ease-in-out infinite alternate;
+}
+.recap-bg::after {
+  background: var(--c2);
+  top: auto;
+  left: auto;
+  bottom: -35vmax;
+  right: -25vmax;
+  animation-duration: 18s;
+  animation-direction: alternate-reverse;
+}
+@keyframes recap-drift {
+  to {
+    transform: translate(18vmax, 12vmax) scale(1.15);
+  }
+}
+.recap-slide,
+.recap-bars,
+.recap-tools {
+  position: relative;
+  z-index: 1;
+}
+.recap-bars {
+  position: absolute;
+}
+.recap-tools {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 22px);
+  right: 12px;
+  display: flex;
+  gap: 4px;
+  color: #fff;
+}
+.recap-tools .icon-btn {
+  color: #fff;
+}
+.recap-sound.off {
+  opacity: 0.55;
+  position: relative;
+}
+.recap-sound.off::after {
+  content: '';
+  position: absolute;
+  left: 25%;
+  right: 25%;
+  top: 50%;
+  height: 2px;
+  background: currentColor;
+  transform: rotate(-45deg);
+}
+.recap-tapsound {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 28px);
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.recap-big {
+  background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--c1, #f7c4ff) 45%, #fff));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.recap-hello {
+  font-size: clamp(5rem, 30vw, 10rem);
+  animation: recap-zoom 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes recap-zoom {
+  from {
+    opacity: 0;
+    transform: scale(2.2);
+    filter: blur(12px);
+  }
+}
+.recap-pop {
+  animation: recap-pop 0.8s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.7), 0 0 80px color-mix(in srgb, var(--c1, #ff4fbf) 40%, transparent);
+}
+@keyframes recap-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(-6deg);
+  }
+}
+.recap-small {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+/* Guess first */
+.recap-question {
+  margin: 4px 0 8px;
+  font-size: clamp(1.4rem, 6vw, 2rem);
+  line-height: 1.2;
+}
+.recap-options {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 360px);
+}
+.recap-option {
+  padding: 16px 18px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 800;
+  cursor: pointer;
+  animation: mp-rise 0.5s var(--m-out, ease-out) both;
+  animation-delay: calc(var(--k) * 0.12s + 0.2s);
+  transition: transform 0.15s ease, background 0.2s ease;
+}
+.recap-option:hover,
+.recap-option:focus-visible {
+  background: rgba(255, 255, 255, 0.18);
+  transform: scale(1.03);
+}
+.recap-option.picked {
+  background: #fff;
+  color: var(--bg, #12021b);
+}
+.recap-hint {
+  font-size: 0.85rem;
+}
+.recap-verdict {
+  margin: 0;
+  font-weight: 800;
+  font-size: 1.1rem;
+  animation: recap-pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+/* Top songs, revealed from #5 up to #1 */
+.recap-countdown {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+}
+.recap-countdown li {
+  display: grid;
+  grid-template-columns: 26px 56px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  animation: recap-slide-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--k) * 0.9s + 0.3s);
+}
+.recap-countdown li.first {
+  grid-template-columns: 34px 96px minmax(0, 1fr);
+  padding: 10px;
+  margin-bottom: 6px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 0 50px color-mix(in srgb, var(--c1, #ff4fbf) 35%, transparent);
+  order: -1;
+}
+.recap-countdown img,
+.recap-countdown .recap-noart {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.recap-countdown li.first .recap-rank {
+  font-size: 2rem;
+}
+.recap-countdown li.first strong {
+  font-size: 1.25rem;
+}
+.recap-countdown span {
+  display: grid;
+  min-width: 0;
+}
+.recap-countdown strong,
+.recap-countdown small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.recap-countdown small {
+  color: rgba(255, 255, 255, 0.7);
+}
+@keyframes recap-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(40px) scale(0.95);
+  }
+}
+
+/* Your listening day: 24 hours */
+.recap-clock {
+  display: grid;
+  grid-template-columns: repeat(24, 1fr);
+  gap: 3px;
+  align-items: end;
+  height: 34vh;
+  max-height: 260px;
+  width: 100%;
+  margin-top: 16px;
+}
+.recap-clock span {
+  height: 100%;
+  display: grid;
+}
+.recap-clock i {
+  align-self: end;
+  height: var(--h);
+  border-radius: 6px 6px 2px 2px;
+  background: rgba(255, 255, 255, 0.3);
+  transform-origin: bottom;
+  animation: stats-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--k) * 35ms);
+}
+.recap-clock span.peak i {
+  background: linear-gradient(180deg, var(--c1, #ffd166), var(--c2, #ff4fbf));
+  box-shadow: 0 0 22px color-mix(in srgb, var(--c1, #ff4fbf) 60%, transparent);
+}
+.recap-clock-labels {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  font-size: 0.72rem;
+  opacity: 0.7;
+}
+
+/* Your sound: genre shares */
+.recap-genres {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  margin: 10px 0;
+  text-align: left;
+}
+.recap-genres div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  animation: mp-rise 0.5s var(--m-out, ease-out) both;
+  animation-delay: calc(var(--k) * 0.15s + 0.2s);
+}
+.recap-genres span {
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+.recap-genres i {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 12px;
+  border-radius: 6px;
+  width: var(--w);
+  min-width: 12px;
+  background: linear-gradient(90deg, var(--c1, #ff4fbf), var(--c2, #8a3ffc));
+  transform-origin: left;
+  animation: recap-grow-x 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--k) * 0.15s + 0.3s);
+}
+@keyframes recap-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Your listening personality */
+.recap-aura {
+  display: grid;
+  place-items: center;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  font-size: 4.2rem;
+  background: radial-gradient(circle, color-mix(in srgb, var(--c1, #ff4fbf) 70%, transparent), color-mix(in srgb, var(--c2, #8a3ffc) 40%, transparent) 60%, transparent 72%);
+  box-shadow: 0 0 80px color-mix(in srgb, var(--c1, #ff4fbf) 50%, transparent);
+  animation: recap-pop 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) both, recap-breathe 3.2s ease-in-out 1s infinite;
+}
+@keyframes recap-breathe {
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+html.lite .recap-bg::before,
+html.lite .recap-bg::after,
+html.lite .recap-aura,
+html.lite .recap-countdown li,
+html.lite .recap-clock i,
+html.lite .recap-genres i,
+html.lite .recap-hello {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .recap-bg::before,
+  .recap-bg::after,
+  .recap-aura {
+    animation: none;
+  }
+}

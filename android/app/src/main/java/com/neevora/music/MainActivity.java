@@ -1,6 +1,8 @@
 package com.neevora.music;
 
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
@@ -76,9 +78,22 @@ public class MainActivity extends BridgeActivity {
         openPageFrom(intent);
     }
 
+    // A secret only this phone's Neevora knows, put in its own notifications: another
+    // app can't make Neevora open a page (join a room, add a playlist) by itself.
+    static String openKey(Context ctx) {
+        SharedPreferences p = ctx.getSharedPreferences("neevora_secure", Context.MODE_PRIVATE);
+        String k = p.getString("open_key", null);
+        if (k == null) {
+            k = java.util.UUID.randomUUID().toString();
+            p.edit().putString("open_key", k).apply();
+        }
+        return k;
+    }
+
     private void openPageFrom(Intent intent) {
         String url = intent == null ? null : intent.getStringExtra("neevora_open");
         if (url == null || !url.matches("^#/[A-Za-z0-9/_?=&.%-]{0,200}$")) return;
+        if (!openKey(this).equals(intent.getStringExtra("neevora_open_key"))) return;
         intent.removeExtra("neevora_open"); // once only (not again after a screen rotation)
         String js = "(function(){if(document.readyState!=='complete'||!document.querySelector('.route'))return false;location.hash=" + JSONObject.quote(url) + ";return true})()";
         Handler h = new Handler(Looper.getMainLooper());

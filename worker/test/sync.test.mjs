@@ -99,4 +99,35 @@ await test('export and delete remove only that listener’s data', async () => {
   assert.equal((await call('pull', { idToken: bob, have: {} })).body.rows.prefs.data.values.discovery, 80);
 });
 
+await test("one account's data together can't pass 3 MB", async () => {
+  const carol = await token('carol-uid');
+  const chunk = { blob: 'x'.repeat(850 * 1024) };
+  for (const kind of ['library', 'prefs', 'hidden']) assert.equal((await call('push', { idToken: carol, kind, base: 0, data: chunk })).status, 200);
+  // A fourth big kind would pass 3 MB in all.
+  assert.equal((await call('push', { idToken: carol, kind: 'journeys', base: 0, data: chunk })).status, 413);
+  // Replacing a kind that's already there is measured without its old copy.
+  assert.equal((await call('push', { idToken: carol, kind: 'library', base: 1, data: chunk })).status, 200);
+  await call('delete', { idToken: carol });
+});
+
+await test('one network starts syncing for only a few new accounts a day', async () => {
+  let n = 0;
+  const limited = async (env2, device, kind) => (kind === 'sync-new-account' ? ++n <= 5 : true);
+  const push = async (sub) =>
+    sync(new Request('https://x/sync/push', { method: 'POST', body: JSON.stringify({ idToken: await token(sub), kind: 'prefs', base: 0, data: { at: 1 } }) }), env, ['sync', 'push'], limited, 'net1');
+  for (let i = 0; i < 5; i++) assert.equal((await push('new-' + i)).status, 200);
+  assert.equal((await push('new-5')).status, 429);
+  // An account that already syncs isn't affected.
+  assert.equal((await call('push', { idToken: bob, kind: 'library', base: 0, data: { liked: [] } })).status, 200);
+});
+
+await test('email accounts sync only once the address is confirmed', async () => {
+  const unconfirmed = await token('dave-uid', { email: 'dave@example.com', email_verified: false, firebase: { sign_in_provider: 'password' } });
+  assert.equal((await call('pull', { idToken: unconfirmed, have: {} })).status, 403);
+  const confirmed = await token('dave-uid', { email: 'dave@example.com', email_verified: true, firebase: { sign_in_provider: 'password' } });
+  assert.equal((await call('pull', { idToken: confirmed, have: {} })).status, 200);
+  const google = await token('erin-uid', { email: 'erin@gmail.com', email_verified: true, firebase: { sign_in_provider: 'google.com' } });
+  assert.equal((await call('pull', { idToken: google, have: {} })).status, 200);
+});
+
 console.log(`\n  ${passed} sync tests passed\n`);

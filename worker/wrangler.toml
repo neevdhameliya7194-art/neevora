@@ -49,3 +49,16 @@ new_sqlite_classes = ["TogetherRoom"]
 [ai]
 binding = "AI"
 remote = true
+
+# Request limits per network (free, kept by Cloudflare, no database use):
+# LIMIT for every request to the cloud, HEAVY for the few that read a lot
+# (shared playlists, community libraries).
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "7101"
+simple = { limit = 120, period = 60 }
+
+[[ratelimits]]
+name = "HEAVY"
+namespace_id = "7102"
+simple = { limit = 20, period = 60 }

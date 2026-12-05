@@ -3,7 +3,7 @@
 // new phone or browser brings back the same name, age and profile ID.
 import { CLOUD } from '../lib/community.js';
 import { viewersApi } from '../lib/api.js';
-import { emailSignIn, emailSignUp, firebaseSignOut, googleSignIn, idToken } from '../lib/firebase.js';
+import { emailSignIn, emailSignUp, firebaseSignOut, googleSignIn, idToken, needsEmailConfirm, recheckEmail, resendConfirmation } from '../lib/firebase.js';
 import { profile } from './profile.js';
 
 async function cloud(body) {
@@ -33,8 +33,13 @@ let pending = null;
 
 // After Firebase sign-in: load the account's profile, or ask a new account
 // for its name and age. (Profiles from before sign-in were cleared in v1.4.0.)
-async function finish(user) {
-  const r = await cloud({ idToken: await idToken(user) });
+async function finish(user, force = false) {
+  // An email account works once its address is confirmed (the emailed link).
+  if (needsEmailConfirm(user)) {
+    pending = user;
+    return { needsVerify: true, email: user.email || '' };
+  }
+  const r = await cloud({ idToken: await idToken(user, force) });
   if (!r.viewer) {
     pending = user;
     return { needsDetails: true, name: r.name || user.displayName || '' };
@@ -65,6 +70,18 @@ export async function completeProfile(name, age) {
   const v = await viewersApi.create(name, age);
   const r = await cloud({ idToken: await idToken(user), viewer: { id: v.id, name: v.name, age: v.age, joined: v.joined } });
   await use(r.viewer || v, accountOf(user, r));
+}
+
+// "I've confirmed my email": check with Firebase, then carry on signing in.
+export async function confirmedEmail() {
+  if (!pending) throw new Error('Please sign in again');
+  if (!(await recheckEmail(pending))) throw new Error("Not confirmed yet. Open the link in the email we sent you (check spam too), then tap again.");
+  return finish(pending, true);
+}
+
+export async function resendEmail() {
+  if (!pending) throw new Error('Please sign in again');
+  await resendConfirmation(pending);
 }
 
 export async function cancelSignIn() {

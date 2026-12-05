@@ -1,5 +1,6 @@
 // Your music recap: this month, last month or this year, from your own
-// listening on this device. A story you tap through, and a picture to share.
+// listening on this device. A story you tap through, with your own songs
+// playing, a couple of guessing games, and a picture to share.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { Empty } from '../components/common.jsx';
@@ -7,7 +8,7 @@ import { OnTop } from '../components/Modal.jsx';
 import { useStore } from '../lib/store.js';
 import { canvasBlob, loadImage, saveImage, shareImage } from '../lib/shareimage.js';
 import { history } from '../state/history.js';
-import { playList } from '../state/player.js';
+import { player, playList, togglePlay } from '../state/player.js';
 import { makeRecap, markWrappedSeen, periods, personality } from '../state/recap.js';
 import { useHash } from '../lib/router.js';
 import { api } from '../lib/api.js';
@@ -19,32 +20,118 @@ const fmt = (n) => Number(n || 0).toLocaleString('en-IN');
 const by = (t) => t?.artist || 'Unknown artist';
 const name = (t) => String(t?.title || 'Unknown song');
 const SLIDE_MS = 5200;
+const day = (at) => new Date(at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' });
+const hourName = (h) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
+
+// Each slide has its own colours (glow, glow, background).
+const THEMES = [
+  ['#ff4fbf', '#8a3ffc', '#12021b'],
+  ['#ffd166', '#ff4f6d', '#1c0610'],
+  ['#2ee6a6', '#3a7bfd', '#03141a'],
+  ['#c084fc', '#f472b6', '#14061f'],
+  ['#ff8a3d', '#ffd166', '#1c0b02'],
+  ['#4fd1ff', '#a855f7', '#060b1f'],
+  ['#f43f5e', '#fb7185', '#1a0309'],
+];
+
+// A playable sample of a song for the story's soundtrack: Apple's 30-second
+// preview, or a free Audius song from a little way in. Nothing else is fetched.
+function tuneOf(t) {
+  if (/^https:\/\//.test(t?.preview || '')) return { id: t.id, src: t.preview };
+  if (String(t?.id || '').startsWith('aud:') && /^https:\/\//.test(t.src || '')) return { id: t.id, src: t.src + '#t=45' };
+  return null;
+}
+
+// The busiest hour, and the part of the day with the most music (they can differ).
+const partOf = (h) => (h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 17 ? 'afternoon' : h >= 17 && h < 21 ? 'evening' : 'night');
+function clockLine(peak, when) {
+  const a = (w) => (w === 'afternoon' || w === 'evening' ? 'an' : 'a');
+  if (!when || partOf(peak) === when) return `Your music peaks at ${hourName(peak)}${when ? `: you're ${a(when)} ${when} listener` : ''}.`;
+  return `Your busiest hour is ${hourName(peak)}, but most of your music happens ${when === 'night' ? 'at night' : 'in the ' + when}.`;
+}
+
+const PERSONA_ICON = { owl: '🦉', sunrise: '🌅', loyal: '💞', explorer: '🧭', devotee: '🎤', daily: '📅', mixer: '🎛️' };
+
+// Numbers rounded to look like a guess (1,234 -> 1,200).
+const roundish = (n) => {
+  const step = n >= 5000 ? 500 : n >= 1000 ? 100 : n >= 200 ? 50 : 10;
+  return Math.max(step, Math.round(n / step) * step);
+};
+// Shuffled the same way every time for the same recap (no reshuffle on re-render).
+function mix(arr, seed) {
+  const out = [...arr];
+  let x = Math.abs(Math.round(seed)) % 233280;
+  for (let i = out.length - 1; i > 0; i--) {
+    x = (x * 9301 + 49297) % 233280;
+    const j = Math.floor((x / 233280) * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+// "That's like…": a feel for how much music the minutes are.
+function compare(minutes) {
+  if (minutes >= 2880) return `That's ${(minutes / 1440).toFixed(1)} whole days of music, nonstop.`;
+  const hours = Math.round(minutes / 60);
+  const films = Math.round(minutes / 150);
+  if (films >= 2) return `That's ${fmt(hours)} hours: as long as ${fmt(films)} movies back to back.`;
+  if (hours >= 1) return `That's ${fmt(hours)} hour${hours === 1 ? '' : 's'} of music.`;
+  return 'Every minute counts.';
+}
 
 function slidesFor(r, p, rank) {
-  const top = r.top[0];
-  const a = r.artists[0];
   const wrapped = Boolean(p.year);
   const who = wrapped ? personality(r) : null;
+  const a = r.artists[0];
+  const top = r.top[0];
   const months = r.months?.filter((m) => m.minutes > 0) || [];
   const monthTops = r.months?.filter((m) => m.top).map((m) => ({ art: m.top.track.artwork, title: m.top.track.title, sub: `${m.name} · ${by(m.top.track)}` })) || [];
-  return [
-    wrapped && { key: 'hello', kind: 'big', eyebrow: 'Neevora Wrapped', big: p.title, unit: 'your year in music', sub: 'Tap to go on, hold to pause' },
-    { key: 'intro', kind: 'big', eyebrow: `Your ${p.title} in music`, big: fmt(r.minutes), unit: 'minutes of music', sub: `${fmt(r.plays)} plays · ${fmt(r.songs)} songs · ${fmt(r.artistCount)} artists` },
-    top && { key: 'song', kind: 'cover', eyebrow: 'Your song', art: top.track.artwork, title: top.track.title, sub: `${by(top.track)} · played ${top.plays} time${top.plays === 1 ? '' : 's'}` },
-    r.top.length > 1 && { key: 'songs', kind: 'list', eyebrow: 'Your top songs', items: r.top.map((s) => ({ art: s.track.artwork, title: name(s.track), sub: `${by(s.track)} · ${s.plays} plays` })) },
-    a && { key: 'artist', kind: 'cover', round: true, eyebrow: 'Your artist', art: a.art, title: a.artist, sub: `${a.plays} plays` },
-    r.artists.length > 1 && { key: 'artists', kind: 'list', eyebrow: 'Your top artists', items: r.artists.map((x) => ({ art: x.art, title: x.artist, sub: `${x.plays} plays`, round: true })) },
-    (r.when || r.genres.length) && {
-      key: 'vibe',
-      kind: 'big',
-      eyebrow: 'Your vibe',
-      big: r.when ? `${r.when[0].toUpperCase()}${r.when.slice(1)}s` : r.genres[0],
-      unit: r.when ? 'are when you listen most' : 'is your sound',
-      sub: r.genres.length ? `Mostly ${r.genres.join(', ')}` : '',
-    },
+  const tunes = r.topTracks.map(tuneOf).filter(Boolean);
+  const artistTune = a ? a.tracks.map(tuneOf).find(Boolean) : null;
+  const topTune = top ? tuneOf(top.track) : null;
+  const peak = r.hours ? r.hours.indexOf(Math.max(...r.hours)) : -1;
+  const stats = `${fmt(r.plays)} plays · ${fmt(r.songs)} songs · ${fmt(r.artistCount)} artists`;
+
+  const list = [
+    wrapped && { key: 'hello', kind: 'hello', eyebrow: 'Neevora Wrapped', big: p.title, unit: 'your year in music', sub: tunes.length ? 'Sound on 🔊  Tap to go on, hold to pause' : 'Tap to go on, hold to pause' },
+    r.minutes >= 30
+      ? {
+          key: 'minutes',
+          kind: 'guess',
+          ms: 7000,
+          eyebrow: `Your ${p.title} in music`,
+          question: 'About how many minutes of music do you think you played?',
+          // All rounded alike, so the real one doesn't stand out.
+          options: mix([roundish(r.minutes * 0.5), roundish(r.minutes), roundish(r.minutes * 1.8)].map(fmt), r.minutes),
+          answer: fmt(roundish(r.minutes)),
+          reveal: { kind: 'count', to: r.minutes, unit: 'minutes of music', sub: compare(r.minutes), small: stats },
+        }
+      : { key: 'minutes', kind: 'big', count: r.minutes, eyebrow: `Your ${p.title} in music`, unit: 'minutes of music', sub: stats },
+    r.first && { key: 'first', kind: 'cover', eyebrow: 'Where it all began', art: r.first.track.artwork, title: name(r.first.track), sub: `${by(r.first.track)} · your first song, on ${day(r.first.at)}`, music: tuneOf(r.first.track) },
+    r.artists.length >= 3
+      ? {
+          key: 'artist',
+          kind: 'guess',
+          ms: 7000,
+          eyebrow: 'Your artist',
+          question: `Who did you play most in ${p.title}?`,
+          options: mix(r.artists.slice(0, 3).map((x) => x.artist), r.plays),
+          answer: a.artist,
+          reveal: { kind: 'cover', round: true, art: a.art, title: a.artist, sub: `${fmt(a.plays)} plays · ${r.artistShare}% of everything you played` },
+          music: artistTune,
+        }
+      : a && { key: 'artist', kind: 'cover', round: true, eyebrow: 'Your artist', art: a.art, title: a.artist, sub: `${fmt(a.plays)} plays`, music: artistTune },
+    r.artists.length > 1 && { key: 'artists', kind: 'list', eyebrow: 'Your top artists', items: r.artists.map((x) => ({ art: x.art, title: x.artist, sub: `${fmt(x.plays)} plays`, round: true })), music: artistTune },
+    r.top.length >= 3
+      ? { key: 'songs', kind: 'countdown', ms: 8200, eyebrow: 'Your top songs', items: r.top.map((x) => ({ art: x.track.artwork, title: name(x.track), sub: `${by(x.track)} · ${fmt(x.plays)} plays` })), music: topTune }
+      : top && { key: 'songs', kind: 'cover', eyebrow: 'Your song', art: top.track.artwork, title: name(top.track), sub: `${by(top.track)} · played ${top.plays} time${top.plays === 1 ? '' : 's'}`, music: topTune },
+    r.repeat && { key: 'repeat', kind: 'cover', eyebrow: 'On repeat', art: r.repeat.track.artwork, title: name(r.repeat.track), sub: `You played it ${r.repeat.plays} times on ${day(r.repeat.at)}. No regrets.`, music: tuneOf(r.repeat.track) },
+    r.bigDay && { key: 'bigday', kind: 'big', eyebrow: 'Your biggest day', big: day(r.bigDay.at), unit: `${fmt(r.bigDay.minutes)} minutes in one day`, sub: `${fmt(r.bigDay.plays)} songs. What a day.`, small: true },
+    peak >= 0 && r.plays >= 10 && { key: 'clock', kind: 'clock', eyebrow: 'Your listening day', hours: r.hours, peak, sub: clockLine(peak, r.when) },
+    r.genreShares.length >= 2 && { key: 'genres', kind: 'genres', eyebrow: 'Your sound', items: r.genreShares, sub: `Mostly ${r.genreShares[0].name}` },
     months.length > 1 && { key: 'months', kind: 'months', eyebrow: 'Your year, month by month', months: r.months, best: [...months].sort((x, y) => y.minutes - x.minutes)[0] },
     monthTops.length > 2 && { key: 'monthtops', kind: 'list', eyebrow: 'Each month’s song', items: monthTops.slice(-6), scroll: true },
-    who && { key: 'who', kind: 'big', eyebrow: 'Your listening personality', big: who.name, unit: '', sub: who.about, small: true },
+    who && { key: 'who', kind: 'who', ms: 6500, eyebrow: 'Your listening personality', icon: PERSONA_ICON[who.id] || '🎧', big: who.name, sub: who.about },
     // Only with enough listeners for "top X%" to mean something, and only when it's good news.
     rank && rank.minutes > 0 && rank.total >= 5 && rank.topShare && rank.topShare <= 50 && {
       key: 'rank',
@@ -58,12 +145,20 @@ function slidesFor(r, p, rank) {
       key: 'days',
       kind: 'big',
       eyebrow: 'You kept the music going',
-      big: String(r.days),
+      count: r.days,
       unit: `day${r.days === 1 ? '' : 's'} with music`,
       sub: [r.streak > 1 && `${r.streak} days in a row at best`, r.fresh > 0 && `${r.fresh} new song${r.fresh === 1 ? '' : 's'} discovered`].filter(Boolean).join(' · '),
     },
     { key: 'share', kind: 'share', eyebrow: 'Thanks for listening', title: `Your ${p.title} in music` },
   ].filter(Boolean);
+
+  // The soundtrack: each slide plays its own song if it has one, otherwise
+  // your top songs take turns, changing every few slides.
+  return list.map((slide, k) => ({
+    ...slide,
+    theme: THEMES[k % THEMES.length],
+    music: slide.music || (tunes.length ? tunes[Math.floor(k / 3) % tunes.length] : null),
+  }));
 }
 
 // The summary picture (1080 × 1920, a story).
@@ -106,32 +201,32 @@ async function drawRecapCard(canvas, r, p) {
 
   ctx.fillStyle = 'rgba(244,220,241,0.85)';
   ctx.font = `700 38px ${FONT}`;
-  ctx.fillText('TOP SONGS', pad, 640);
-  let y = 690;
+  ctx.fillText('TOP SONGS', pad, 600);
+  let y = 640; // 5 rows of 140 end at 1340, the stats at ~1610, well above the footer (1750)
   r.top.slice(0, 5).forEach((s, i) => {
     const art = arts[i];
     if (art) {
       ctx.save();
       ctx.beginPath();
-      ctx.roundRect?.(pad, y, 120, 120, 20);
+      ctx.roundRect?.(pad, y, 108, 108, 18);
       ctx.clip();
-      const k = Math.max(120 / art.width, 120 / art.height);
-      ctx.drawImage(art, pad + (120 - art.width * k) / 2, y + (120 - art.height * k) / 2, art.width * k, art.height * k);
+      const k = Math.max(108 / art.width, 108 / art.height);
+      ctx.drawImage(art, pad + (108 - art.width * k) / 2, y + (108 - art.height * k) / 2, art.width * k, art.height * k);
       ctx.restore();
     }
     ctx.fillStyle = '#fff';
     ctx.font = `800 44px ${FONT}`;
     const t0 = name(s.track);
     const t = t0.length > 26 ? t0.slice(0, 25) + '…' : t0;
-    ctx.fillText(`${i + 1}. ${t}`, pad + 150, y + 54);
+    ctx.fillText(`${i + 1}. ${t}`, pad + 136, y + 48);
     ctx.fillStyle = 'rgba(255,255,255,0.7)';
     ctx.font = `500 34px ${FONT}`;
     const ar = String(s.track.artist || '');
-    ctx.fillText(ar.length > 34 ? ar.slice(0, 33) + '…' : ar, pad + 150, y + 100);
-    y += 160;
+    ctx.fillText(ar.length > 34 ? ar.slice(0, 33) + '…' : ar, pad + 136, y + 92);
+    y += 140;
   });
 
-  y += 40;
+  y += 60;
   const col = (label, value, x) => {
     ctx.fillStyle = 'rgba(244,220,241,0.85)';
     ctx.font = `700 34px ${FONT}`;
@@ -143,7 +238,7 @@ async function drawRecapCard(canvas, r, p) {
   };
   col('TOP ARTIST', r.artists[0]?.artist || '—', pad);
   col('SONGS', fmt(r.songs), W / 2 + 60);
-  y += 170;
+  y += 150;
   col('DAYS WITH MUSIC', String(r.days), pad);
   col(p.year ? 'I AM' : 'NEW FINDS', p.year ? personality(r).name.replace(/^The /, '') : fmt(r.fresh), W / 2 + 60);
 
@@ -158,24 +253,183 @@ async function drawRecapCard(canvas, r, p) {
   ctx.textAlign = 'left';
 }
 
+const lite = () => document.documentElement.classList.contains('lite') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// A number that counts up when its slide appears.
+function CountUp({ to, ms = 1400 }) {
+  const [n, setN] = useState(() => (lite() ? to : 0));
+  useEffect(() => {
+    if (lite()) return setN(to);
+    let raf;
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / ms);
+      setN(Math.round(to * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [to, ms]);
+  return fmt(n);
+}
+
+// The story's soundtrack: a song sample per slide, faded in and out between songs.
+function useSoundtrack(tune, on) {
+  const audio = useRef(null);
+  const playing = useRef(null);
+  const fade = useRef(null);
+  const [blocked, setBlocked] = useState(false);
+  useEffect(() => {
+    const a = new Audio();
+    a.loop = true;
+    a.volume = 0;
+    a.preload = 'auto';
+    audio.current = a;
+    return () => {
+      clearInterval(fade.current);
+      a.pause();
+      a.removeAttribute('src');
+      a.load();
+    };
+  }, []);
+  const fadeTo = (target, then) => {
+    const a = audio.current;
+    clearInterval(fade.current);
+    fade.current = setInterval(() => {
+      const v = a.volume + (target > a.volume ? 0.08 : -0.08);
+      if ((target > a.volume && v >= target) || (target <= a.volume && v <= target)) {
+        a.volume = Math.max(0, Math.min(1, target));
+        clearInterval(fade.current);
+        then?.();
+      } else a.volume = Math.max(0, Math.min(1, v));
+    }, 40);
+  };
+  const start = () => {
+    const a = audio.current;
+    a.play().then(
+      () => {
+        setBlocked(false);
+        fadeTo(0.85);
+      },
+      () => setBlocked(true), // the browser wants a tap first
+    );
+  };
+  useEffect(() => {
+    const a = audio.current;
+    if (!a) return;
+    if (!on || !tune) {
+      fadeTo(0, () => a.pause());
+      return;
+    }
+    if (playing.current === tune.src) {
+      if (a.paused) start();
+      else fadeTo(0.85);
+      return;
+    }
+    fadeTo(0, () => {
+      playing.current = tune.src;
+      a.src = tune.src;
+      start();
+    });
+  }, [tune?.src, on]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { blocked, unblock: start };
+}
+
+// "Guess first": pick an answer, then see the real one.
+function Guess({ slide, answered, onAnswer }) {
+  const [picked, setPicked] = useState(null);
+  const r = slide.reveal;
+  if (!answered) {
+    return (
+      <>
+        <h2 className="recap-question">{slide.question}</h2>
+        <div className="recap-options">
+          {slide.options.map((o, k) => (
+            <button
+              key={o}
+              className={'recap-option' + (picked === o ? ' picked' : '')}
+              style={{ '--k': k }}
+              onClick={() => {
+                setPicked(o);
+                onAnswer(o === slide.answer);
+              }}
+            >
+              {o}
+            </button>
+          ))}
+        </div>
+        <p className="recap-sub recap-hint">Tap your guess</p>
+      </>
+    );
+  }
+  return (
+    <>
+      <p className={'recap-verdict ' + (answered === 'right' ? 'right' : 'wrong')}>{answered === 'right' ? 'You know yourself! ✨' : 'Not quite! It was…'}</p>
+      {r.kind === 'count' ? (
+        <>
+          <div className="recap-big">
+            <CountUp to={r.to} />
+          </div>
+          <div className="recap-unit">{r.unit}</div>
+          <p className="recap-sub">{r.sub}</p>
+          {r.small && <p className="recap-sub recap-small">{r.small}</p>}
+        </>
+      ) : (
+        <>
+          {r.art ? <img className={'recap-cover recap-pop' + (r.round ? ' round' : '')} src={r.art} alt="" /> : <div className="recap-cover recap-cover--none round"><Icon name="music" size={64} /></div>}
+          <h2 className="recap-title">{r.title}</h2>
+          <p className="recap-sub">{r.sub}</p>
+        </>
+      )}
+    </>
+  );
+}
+
 function Story({ r, p, rank, onClose }) {
   const slides = useMemo(() => slidesFor(r, p, rank), [r, p, rank]);
   const [i, setI] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [held, setHeld] = useState(false);
+  const [answers, setAnswers] = useState({}); // slide key -> 'right' | 'wrong'
+  const [sound, setSound] = useState(() => slides.some((s) => s.music));
   const canvas = useRef(null);
   const slide = slides[i];
+  const waiting = slide.kind === 'guess' && !answers[slide.key];
+  const paused = held || waiting || slide.kind === 'share';
+  const ms = slide.ms || SLIDE_MS;
+  const go = (d) => setI((k) => Math.max(0, Math.min(slides.length - 1, k + d)));
+  const { blocked, unblock } = useSoundtrack(slide.music, sound);
+
+  // The story's music takes over from whatever was playing, which carries on after.
   useEffect(() => {
-    if (paused || slide.kind === 'share') return;
-    const t = setTimeout(() => setI((k) => Math.min(slides.length - 1, k + 1)), SLIDE_MS);
+    if (!slides.some((s) => s.music) || !player.get().playing) return;
+    togglePlay();
+    return () => {
+      if (!player.get().playing) togglePlay();
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (paused) return;
+    const t = setTimeout(() => go(1), ms);
     return () => clearTimeout(t);
-  }, [i, paused, slide.kind, slides.length]);
+  }, [i, paused, ms]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (slide.kind === 'share' && canvas.current) drawRecapCard(canvas.current, r, p);
   }, [slide.kind, r, p]);
+  useEffect(() => {
+    const key = (e) => {
+      if (e.key === 'ArrowRight') go(1);
+      else if (e.key === 'ArrowLeft') go(-1);
+      else if (e.key === 'Escape') onClose();
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [onClose]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const tap = (e) => {
     if (e.target.closest('button')) return;
-    const left = e.clientX < window.innerWidth / 3;
-    setI((k) => Math.max(0, Math.min(slides.length - 1, k + (left ? -1 : 1))));
+    if (blocked && sound) unblock();
+    go(e.clientX < window.innerWidth / 3 ? -1 : 1);
   };
   const act = async (fn) => {
     try {
@@ -184,29 +438,116 @@ function Story({ r, p, rank, onClose }) {
       toast(e.message);
     }
   };
+  const [c1, c2, bg] = slide.theme;
   return (
-    <div className="recap-story" onClick={tap} onPointerDown={() => setPaused(true)} onPointerUp={() => setPaused(false)} onPointerCancel={() => setPaused(false)} role="dialog" aria-label={`Your ${p.title} in music`}>
+    <div
+      className="recap-story"
+      onClick={tap}
+      onPointerDown={() => setHeld(true)}
+      onPointerUp={() => setHeld(false)}
+      onPointerCancel={() => setHeld(false)}
+      role="dialog"
+      aria-label={`Your ${p.title} in music`}
+      style={{ '--c1': c1, '--c2': c2, '--bg': bg }}
+    >
+      <div className="recap-bg" key={'bg' + i} aria-hidden="true" />
       <div className="recap-bars">
         {slides.map((s, k) => (
-          <span key={s.key} className={k < i ? 'done' : k === i ? 'now' + (paused || s.kind === 'share' ? ' paused' : '') : ''} style={{ '--d': SLIDE_MS + 'ms' }} />
+          <span key={s.key} className={k < i ? 'done' : k === i ? 'now' + (paused ? ' paused' : '') : ''} style={{ '--d': (s.ms || SLIDE_MS) + 'ms' }} />
         ))}
       </div>
-      <button className="icon-btn recap-close" aria-label="Close" onClick={onClose}>
-        <Icon name="close" size={22} />
-      </button>
+      <div className="recap-tools">
+        {slides.some((s) => s.music) && (
+          <button className={'icon-btn recap-sound' + (sound ? '' : ' off')} aria-label={sound ? 'Turn the music off' : 'Turn the music on'} aria-pressed={sound} onClick={() => (setSound((x) => !x), blocked && unblock())}>
+            <Icon name="volume" size={20} />
+          </button>
+        )}
+        <button className="icon-btn" aria-label="Close" onClick={onClose}>
+          <Icon name="close" size={22} />
+        </button>
+      </div>
+      {sound && blocked && (
+        <button className="chip recap-tapsound" onClick={unblock}>
+          <Icon name="volume" size={14} /> Tap for sound
+        </button>
+      )}
       <div className={'recap-slide recap-slide--' + slide.kind} key={slide.key}>
         <p className="recap-eyebrow">{slide.eyebrow}</p>
+        {slide.kind === 'hello' && (
+          <>
+            <div className="recap-big recap-hello">{slide.big}</div>
+            <div className="recap-unit">{slide.unit}</div>
+            <p className="recap-sub">{slide.sub}</p>
+          </>
+        )}
         {slide.kind === 'big' && (
           <>
-            <div className={'recap-big' + (slide.small ? ' recap-big--words' : '')}>{slide.big}</div>
+            <div className={'recap-big' + (slide.small ? ' recap-big--words' : '')}>{slide.count != null ? <CountUp to={slide.count} ms={1000} /> : slide.big}</div>
             {slide.unit && <div className="recap-unit">{slide.unit}</div>}
             {slide.sub && <p className="recap-sub">{slide.sub}</p>}
           </>
         )}
+        {slide.kind === 'guess' && <Guess slide={slide} answered={answers[slide.key]} onAnswer={(ok) => setAnswers((x) => ({ ...x, [slide.key]: ok ? 'right' : 'wrong' }))} />}
         {slide.kind === 'cover' && (
           <>
-            {slide.art ? <img className={'recap-cover' + (slide.round ? ' round' : '')} src={slide.art} alt="" /> : <div className="recap-cover recap-cover--none"><Icon name="music" size={64} /></div>}
+            {slide.art ? <img className={'recap-cover recap-pop' + (slide.round ? ' round' : '')} src={slide.art} alt="" /> : <div className="recap-cover recap-cover--none"><Icon name="music" size={64} /></div>}
             <h2 className="recap-title">{slide.title}</h2>
+            <p className="recap-sub">{slide.sub}</p>
+          </>
+        )}
+        {slide.kind === 'countdown' && (
+          <ol className="recap-countdown" style={{ '--n': slide.items.length }}>
+            {slide.items.map((it, k) => (
+              <li key={k} className={k === 0 ? 'first' : ''} style={{ '--k': slide.items.length - 1 - k }}>
+                <b className="recap-rank">{k + 1}</b>
+                {it.art ? <img src={it.art} alt="" /> : <span className="recap-noart" />}
+                <span>
+                  <strong>{it.title}</strong>
+                  <small>{it.sub}</small>
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+        {slide.kind === 'clock' && (
+          <>
+            <div className="recap-clock">
+              {slide.hours.map((n, h) => (
+                <span key={h} className={h === slide.peak ? 'peak' : ''} style={{ '--h': Math.max(4, (n / Math.max(1, slide.hours[slide.peak])) * 100) + '%', '--k': h }}>
+                  <i />
+                </span>
+              ))}
+            </div>
+            <div className="recap-clock-labels">
+              <span>12 AM</span>
+              <span>6 AM</span>
+              <span>12 PM</span>
+              <span>6 PM</span>
+              <span>12 AM</span>
+            </div>
+            <p className="recap-sub">{slide.sub}</p>
+          </>
+        )}
+        {slide.kind === 'genres' && (
+          <>
+            <div className="recap-genres">
+              {slide.items.map((g, k) => (
+                <div key={g.name} style={{ '--w': g.share + '%', '--k': k }}>
+                  <span>{g.name}</span>
+                  <i />
+                  <b>{g.share}%</b>
+                </div>
+              ))}
+            </div>
+            <p className="recap-sub">{slide.sub}</p>
+          </>
+        )}
+        {slide.kind === 'who' && (
+          <>
+            <div className="recap-aura" aria-hidden="true">
+              {slide.icon}
+            </div>
+            <div className="recap-big recap-big--words">{slide.big}</div>
             <p className="recap-sub">{slide.sub}</p>
           </>
         )}
@@ -248,6 +589,9 @@ function Story({ r, p, rank, onClose }) {
               </button>
               <button className="btn btn--accent" onClick={() => act((b) => shareImage(b, { name: `Neevora ${p.title}`, title: 'Share your recap', text: `My ${p.title} in music on Neevora` }))}>
                 <Icon name="link" size={18} /> Share
+              </button>
+              <button className="btn" onClick={() => (setAnswers({}), setI(0))}>
+                <Icon name="refresh" size={18} /> Watch again
               </button>
             </div>
           </>

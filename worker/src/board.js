@@ -3,8 +3,8 @@
 // play). Only a first name and last initial are shown; never the viewer ID,
 // age or email.
 //
-// Who is on it: everyone 13 or older, unless they turned it off in the app;
-// under-13s only if they turned it on themselves.
+// Who is on it: signed-in profiles of everyone 13 or older, unless they turned
+// it off in the app; under-13s only if they turned it on themselves.
 //
 //   GET  /board?period=week|month|year|all[&year=YYYY]   (x-viewer: your ID; year: a past year, for Wrapped)
 //        -> { period, total, top: [{ rank, name, minutes, plays, songs, artist, me }], me: { rank, minutes, plays, percentile, topShare, shown } }
@@ -52,6 +52,8 @@ async function standings(env, period, year) {
        JOIN viewers v ON v.id = p.viewer
        LEFT JOIN board b ON b.viewer = p.viewer
       WHERE p.at >= ? AND p.at < ?
+        -- Only profiles tied to a sign-in account (a made-up profile can't join).
+        AND EXISTS (SELECT 1 FROM accounts a WHERE a.viewer = p.viewer)
       GROUP BY p.viewer
       ORDER BY secs DESC`,
   )

@@ -67,6 +67,7 @@ public class WrappedReminder {
         if (open == null) open = new Intent(ctx, MainActivity.class);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         open.putExtra("neevora_open", "#/recap?p=wrapped&play=1");
+        open.putExtra("neevora_open_key", MainActivity.openKey(ctx));
         PendingIntent tap = PendingIntent.getActivity(ctx, 4310, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder n = new NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_neevora)

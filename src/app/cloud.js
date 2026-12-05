@@ -53,11 +53,15 @@ export function cloudGet(path, viewer) {
 }
 
 // Send now if possible, otherwise keep it for later. Order is kept.
-export function queue(method, path, body) {
+// auth: send the signed-in account's proof too (fetched when it's sent, so
+// it's still fresh after a while offline).
+export function queue(method, path, body, { auth = false } = {}) {
   if (!CLOUD) return;
-  writeBox([...readBox(), { method, path, body }]);
+  writeBox([...readBox(), { method, path, body, ...(auth ? { auth: true } : {}) }]);
   flush();
 }
+
+const signInProof = () => import('../lib/firebase.js').then((f) => f.idToken()).catch(() => null);
 
 let flushing = null;
 export function flush() {
@@ -67,7 +71,8 @@ export function flush() {
     while (box.length) {
       const item = box[0];
       try {
-        await call(item.method, item.path, item.body);
+        const idToken = item.auth ? await signInProof() : null;
+        await call(item.method, item.path, idToken ? { ...item.body, idToken } : item.body);
       } catch (e) {
         // Offline or the cloud is busy: try again later. A refused item (bad
         // data, deleted profile) is dropped so it can't block the rest.

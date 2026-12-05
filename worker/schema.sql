@@ -103,6 +103,8 @@ CREATE TABLE IF NOT EXISTS accounts (
   last_seen TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS accounts_viewer ON accounts (viewer);
+-- One account per profile, even when two sign-ins arrive at the same moment.
+CREATE UNIQUE INDEX IF NOT EXISTS accounts_viewer_one ON accounts (viewer);
 -- YouTube channels shown as Community libraries (owner only, see channels.js).
 CREATE TABLE IF NOT EXISTS cchannels (
   lib TEXT PRIMARY KEY,         -- clibs.id

@@ -31,18 +31,23 @@ android {
     }
     // Published builds are "release" builds: not debuggable, and signed in every
     // scheme (v1 + v2 + v3) so all Android phones and Play Protect accept them.
+    // The key's password is never in this file (it's public on GitHub): it comes from
+    // NEEVORA_KEYSTORE_PASSWORD in C:\Users\<you>\.gradle\gradle.properties, or the
+    // environment variable of the same name.
+    def keyPass = (project.findProperty('NEEVORA_KEYSTORE_PASSWORD') ?: System.getenv('NEEVORA_KEYSTORE_PASSWORD')) ?: ''
+    if (!keyPass) logger.warn('NEEVORA_KEYSTORE_PASSWORD is not set: the app can\'t be signed (see android/app/build.gradle).')
     signingConfigs {
         debug {
             storeFile file('../keystore/neevora.keystore')
-            storePassword 'android'
+            storePassword keyPass
             keyAlias 'androiddebugkey'
-            keyPassword 'android'
+            keyPassword keyPass
         }
         neevora {
             storeFile file('../keystore/neevora.keystore')
-            storePassword 'android'
+            storePassword keyPass
             keyAlias 'androiddebugkey'
-            keyPassword 'android'
+            keyPassword keyPass
             enableV1Signing true
             enableV2Signing true
             enableV3Signing true

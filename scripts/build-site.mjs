@@ -7,6 +7,7 @@
 // photos are fetched in the browser (through the cloud helper), and profiles,
 // plays, feedback and full songs use the cloud helper, just like the app.
 import { execSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,16 +54,40 @@ fs.writeFileSync(
   ),
 );
 
+// Content-Security-Policy: the browser runs only Neevora's own code (plus the
+// YouTube player and Google sign-in), so even if someone slipped a script into
+// a song title or a page, it wouldn't run. The small script inside index.html
+// is allowed by its fingerprint, worked out here on every build.
+const inline = [...fs.readFileSync(path.join(pub, 'index.html'), 'utf8').matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(
+  (m) => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`,
+);
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' ${inline.join(' ')} https://www.youtube.com https://apis.google.com https://www.google.com https://www.gstatic.com`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https: wss:",
+  'frame-src https://www.youtube.com https://www.youtube-nocookie.com https://neevora-80586.firebaseapp.com https://accounts.google.com https://www.google.com',
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+].join('; ');
+
 fs.writeFileSync(
   path.join(pub, '_headers'),
   // Every page: no MIME sniffing, no framing by other sites (clickjacking), no
-  // <base>/plugin tricks, and only the browser features Neevora uses (the
-  // microphone for spoken mood commands).
+  // <base>/plugin tricks, only Neevora's own scripts (CSP above), and only the
+  // browser features Neevora uses (the microphone for spoken mood commands).
   `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
-  Content-Security-Policy: frame-ancestors 'self'; object-src 'none'; base-uri 'self'
+  Content-Security-Policy: ${csp}
   Permissions-Policy: camera=(), geolocation=(), payment=(), usb=(), microphone=(self)
 
 /app/*

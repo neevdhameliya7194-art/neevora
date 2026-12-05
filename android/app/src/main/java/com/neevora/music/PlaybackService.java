@@ -229,17 +229,20 @@ public class PlaybackService extends MediaLibraryService {
 
         @Override
         public ListenableFuture<LibraryResult<MediaItem>> onGetLibraryRoot(MediaLibrarySession s, MediaSession.ControllerInfo browser, @Nullable LibraryParams params) {
+            if (!mayBrowse(s, browser)) return denied();
             LibraryParams root = new LibraryParams.Builder().setExtras(CarLibrary.rootExtras()).build();
             return Futures.immediateFuture(LibraryResult.ofItem(CarLibrary.root(), root));
         }
 
         @Override
         public ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> onGetChildren(MediaLibrarySession s, MediaSession.ControllerInfo browser, String parentId, int page, int pageSize, @Nullable LibraryParams params) {
+            if (!mayBrowse(s, browser)) return denied();
             return answer(() -> LibraryResult.ofItemList(slice(CarLibrary.children(PlaybackService.this, parentId), page, pageSize), params));
         }
 
         @Override
         public ListenableFuture<LibraryResult<MediaItem>> onGetItem(MediaLibrarySession s, MediaSession.ControllerInfo browser, String mediaId) {
+            if (!mayBrowse(s, browser)) return denied();
             return answer(() -> LibraryResult.ofItem(CarLibrary.item(PlaybackService.this, mediaId), null));
         }
 
@@ -247,6 +250,7 @@ public class PlaybackService extends MediaLibraryService {
         // asks for them (onGetSearchResult; the answer is kept for 10 minutes).
         @Override
         public ListenableFuture<LibraryResult<Void>> onSearch(MediaLibrarySession s, MediaSession.ControllerInfo browser, String query, @Nullable LibraryParams params) {
+            if (!mayBrowse(s, browser)) return denied();
             CarLibrary.run(() -> {
                 int found;
                 try {
@@ -264,6 +268,7 @@ public class PlaybackService extends MediaLibraryService {
 
         @Override
         public ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> onGetSearchResult(MediaLibrarySession s, MediaSession.ControllerInfo browser, String query, int page, int pageSize, @Nullable LibraryParams params) {
+            if (!mayBrowse(s, browser)) return denied();
             return answer(() -> LibraryResult.ofItemList(slice(CarLibrary.search(PlaybackService.this, query), page, pageSize), params));
         }
 
@@ -327,6 +332,17 @@ public class PlaybackService extends MediaLibraryService {
     private static final java.util.Set<String> ASSISTANTS = new java.util.HashSet<>(java.util.Arrays.asList(
         "com.google.android.googlequicksearchbox", // the Google app (Assistant, Gemini)
         "com.google.android.carassistant")); // the Assistant in cars with Google built in
+
+    // Who may look through the library (recently played, liked songs, playlists):
+    // Android itself and apps it trusts with media control, the car and the
+    // Assistant, and Neevora. Any other app installed on the phone may not.
+    private boolean mayBrowse(MediaSession s, MediaSession.ControllerInfo c) {
+        return c.isTrusted() || isCar(s, c) || getPackageName().equals(c.getPackageName());
+    }
+
+    private static <T> ListenableFuture<LibraryResult<T>> denied() {
+        return Futures.immediateFuture(LibraryResult.ofError(androidx.media3.session.SessionError.ERROR_PERMISSION_DENIED));
+    }
 
     private static boolean isCar(MediaSession s, MediaSession.ControllerInfo c) {
         return s.isAutoCompanionController(c) || s.isAutomotiveController(c) || ASSISTANTS.contains(c.getPackageName());

@@ -9,10 +9,12 @@
 // episodes of a long feed), 8 seconds at most; the answer is kept
 // in the cache table for an hour (an older copy is used when the site is down).
 import { fetchFeed, hash16, parseFeed, publicFeedUrl } from '../../core/podcasts.js';
+import { withinBudget } from './guard.js';
 
 const HOUR = 60 * 60 * 1000;
+const FEED_BYTES_PER_DAY = 10 * 1024 * 1024;
 
-export async function podcastFeed(req, env, q, { json, fail }) {
+export async function podcastFeed(req, env, q, { json, fail, device }) {
   if (req.method !== 'GET') return fail(405, 'Only reading is allowed');
   const url = publicFeedUrl(q.get('url'));
   if (!url) return fail(400, 'That feed address is not allowed');
@@ -32,7 +34,14 @@ export async function podcastFeed(req, env, q, { json, fail }) {
       // end would use more than the worker's few milliseconds of work.
       const { xml } = await fetchFeed(fetch, url, { stopAfter: 100 });
       data = parseFeed(xml, { feed: url });
-      await env.DB.prepare('INSERT OR REPLACE INTO cache (k, v, t) VALUES (?, ?, ?)').bind(k, JSON.stringify(data), Date.now()).run().catch(() => {});
+      // Kept for others too, within a daily amount per network (so nobody can
+      // fill the free database with made-up feeds); past that it's just not kept.
+      // Copies unused for 3 days are cleared now and then.
+      const v = JSON.stringify(data);
+      if (await withinBudget(env.DB, 'podfeed-bytes', device, v.length, FEED_BYTES_PER_DAY).catch(() => false)) {
+        await env.DB.prepare('INSERT OR REPLACE INTO cache (k, v, t) VALUES (?, ?, ?)').bind(k, v, Date.now()).run().catch(() => {});
+      }
+      if (Math.random() < 0.05) await env.DB.prepare("DELETE FROM cache WHERE k LIKE 'podfeed:%' AND t < ?").bind(Date.now() - 3 * 24 * HOUR).run().catch(() => {});
     } catch (e) {
       // The site is down for now: the last copy is better than nothing.
       if (hit) data = JSON.parse(hit.v);

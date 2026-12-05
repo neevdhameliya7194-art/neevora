@@ -50,6 +50,9 @@ export async function verifyIdToken(token) {
   return claims;
 }
 
+// Google accounts are always confirmed; email + password ones after the emailed link.
+export const emailConfirmed = (claims) => claims?.firebase?.sign_in_provider !== 'password' || claims.email_verified === true;
+
 function cleanViewer(v) {
   const name = String(v?.name || '').trim().slice(0, 60);
   const age = Number(v?.age);
@@ -85,7 +88,9 @@ async function handleAccount(req, env, json, fail) {
   const c = await verifyIdToken(body.idToken);
   const provider = c.firebase?.sign_in_provider || '';
   const email = String(c.email || '').slice(0, 200);
-  if (provider === 'password' && c.email_verified === false && body.requireVerified) return fail(403, 'Please verify your email first');
+  // Email accounts work only once the address is confirmed (the link Firebase
+  // emails), so nobody can make lots of accounts from made-up addresses.
+  if (!emailConfirmed(c)) return json(403, { error: 'Please confirm your email first: open the link we emailed you.', needsVerify: true });
 
   const now = new Date().toISOString();
   const linked = await env.DB.prepare('SELECT viewer FROM accounts WHERE uid = ?').bind(c.sub).first();
@@ -103,12 +108,18 @@ async function handleAccount(req, env, json, fail) {
   if (!v) return json(200, { viewer: null, email, name: String(c.name || '').slice(0, 60), owner: isOwnerAccount(env, c) });
   const taken = await env.DB.prepare('SELECT uid FROM accounts WHERE viewer = ?').bind(v.id).first();
   if (taken && taken.uid !== c.sub) return fail(409, 'This profile already belongs to another account');
-  await env.DB.batch([
-    env.DB.prepare(
-      `INSERT INTO viewers (id, name, age, joined, last_seen) VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET name = excluded.name, age = excluded.age, last_seen = excluded.last_seen`,
-    ).bind(v.id, v.name, v.age, v.joined, now),
-    env.DB.prepare('INSERT INTO accounts (uid, viewer, email, provider, created, last_seen) VALUES (?, ?, ?, ?, ?, ?)').bind(c.sub, v.id, email, provider, now, now),
-  ]);
+  try {
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO viewers (id, name, age, joined, last_seen) VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET name = excluded.name, age = excluded.age, last_seen = excluded.last_seen`,
+      ).bind(v.id, v.name, v.age, v.joined, now),
+      env.DB.prepare('INSERT INTO accounts (uid, viewer, email, provider, created, last_seen) VALUES (?, ?, ?, ?, ?, ?)').bind(c.sub, v.id, email, provider, now, now),
+    ]);
+  } catch (e) {
+    // Another account took this profile at the same moment (schema.sql: one account per profile).
+    if (/UNIQUE/i.test(e.message || '')) return fail(409, 'This profile already belongs to another account');
+    throw e;
+  }
   return json(200, { viewer: v, email, owner: isOwnerAccount(env, c) });
 }
