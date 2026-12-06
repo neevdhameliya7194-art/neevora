@@ -61,9 +61,17 @@ public class UpdateCheckWorker extends Worker {
     @Override
     public Result doWork() {
         Context ctx = getApplicationContext();
+        // Reminders, one at a time: the weekly Wrapped, else a new feature now and then.
+        boolean reminded = false;
         try {
-            WrappedReminder.maybeNotify(ctx); // early December and 1 January: your year in music
+            reminded = WrappedReminder.maybeNotify(ctx);
         } catch (Exception ignored) {
+        }
+        if (!reminded) {
+            try {
+                NewsReminder.maybeNotify(ctx);
+            } catch (Exception ignored) {
+            }
         }
         try {
             URL url = new URL(BuildConfig.NEEVORA_CLOUD + "/app/version.json?t=" + System.currentTimeMillis());

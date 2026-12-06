@@ -4,18 +4,8 @@
 import { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
 import Modal from './Modal.jsx';
-import { makeRecap, markWrappedSeen, periods, wrappedSeen, wrappedSeason } from '../state/recap.js';
-import { Updater } from '../state/updates.js';
-
-const MIN_PLAYS = 10;
-
-// The year's Wrapped, if there's enough music in it.
-function wrappedNow(now = new Date()) {
-  const p = periods(now).find((x) => x.id === 'wrapped' || x.alias === 'wrapped');
-  if (!p) return null;
-  const r = makeRecap(p);
-  return r.plays >= MIN_PLAYS ? { p, r } : null;
-}
+import { markWrappedSeen, wrappedSeen, wrappedSeason } from '../state/recap.js';
+import { syncPhone, wrappedNow } from '../state/engage.js';
 
 export default function WrappedPrompt({ ready }) {
   const [show, setShow] = useState(null);
@@ -23,9 +13,9 @@ export default function WrappedPrompt({ ready }) {
     if (!ready) return;
     const t = setTimeout(() => {
       const w = wrappedNow();
-      // Android: the Wrapped notification (WrappedReminder.java) is only sent
-      // when this phone has a Wrapped to show.
-      Updater?.setWrappedReady?.({ ready: Boolean(w) }).catch(() => {});
+      // Android: the weekly Wrapped notification (WrappedReminder.java) is only
+      // sent when this phone has a Wrapped to show.
+      syncPhone();
       if (!w || !wrappedSeason() || wrappedSeen() || location.hash.startsWith('#/recap')) return;
       setShow({ ...w, full: new Date().getMonth() === 0 });
     }, 6000); // after the opening animation and the first song

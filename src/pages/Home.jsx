@@ -20,6 +20,7 @@ import { CapsuleReady, ContinueCard, DiscoverTiles, FlowCard } from './Discover.
 import { DailyMixShelf } from './DailyMix.jsx';
 import NewReleasesShelf from '../components/NewReleases.jsx';
 import { PodcastsHome } from '../components/PodcastShelves.jsx';
+import { NewsCard, RemindPrompt, YourWeek } from '../components/Engage.jsx';
 
 export const MOODS = [
   ['Bollywood', 'bollywood hits', '#e8590c'],
@@ -186,6 +187,12 @@ export default function Home() {
         {viewerName ? `, ${viewerName.split(" ")[0]}` : ""}
       </h1>
       <CommandBar />
+
+      <YourWeek />
+
+      <NewsCard />
+
+      <RemindPrompt />
 
       <FlowCard />
 

@@ -8,13 +8,18 @@ import { profile } from '../state/profile.js';
 const NAV = [
   ['', 'home', 'Home'],
   ['search', 'search', 'Search'],
+  ['stats', 'chart', 'Stats'],
+  ['leaderboard', 'trophy', 'Leaderboard'],
   ['radios', 'wave', 'Radio'],
   ['community', 'users', 'Community'],
   ['playlists', 'video', 'YouTube playlists'],
   ['library', 'library', 'Your Library'],
 ];
-// Phones have room for five tabs.
-const MOBILE_NAV = NAV.filter(([path]) => path !== 'playlists');
+// Phones have room for five tabs: Stats (with the leaderboard) takes Radio's
+// place, since Home already has the radios.
+const MOBILE_NAV = NAV.filter(([path]) => !['playlists', 'leaderboard', 'radios'].includes(path));
+// The leaderboard is a tab of the Stats page.
+const tabOf = (section) => (section === 'leaderboard' ? 'stats' : section);
 
 export function Sidebar({ section, routeId }) {
   const playlists = useStore(library, (s) => s.playlists);
@@ -81,11 +86,11 @@ export function Sidebar({ section, routeId }) {
 
 export function MobileNav({ section }) {
   // A soft pill slides behind the active tab (see motion-pro.css).
-  const at = MOBILE_NAV.findIndex(([path]) => path === section);
+  const at = MOBILE_NAV.findIndex(([path]) => path === tabOf(section));
   return (
     <nav className={'mobile-nav' + (at < 0 ? ' mobile-nav--none' : '')} aria-label="Main" style={{ '--i': Math.max(0, at), '--n': MOBILE_NAV.length }}>
       {MOBILE_NAV.map(([path, icon, label]) => (
-        <a key={label} href={'#/' + path} className={section === path ? 'active' : ''}>
+        <a key={label} href={'#/' + path} className={tabOf(section) === path ? 'active' : ''}>
           <Icon name={icon} size={22} />
           <span>{label === 'Your Library' ? 'Library' : label}</span>
         </a>

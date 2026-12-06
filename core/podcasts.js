@@ -76,15 +76,17 @@ export function plain(html, max = 300) {
     h = h.slice(0, max * 12);
     if (h.lastIndexOf('<') > h.lastIndexOf('>')) h = h.slice(0, h.lastIndexOf('<'));
   }
-  const s = decodeEntities(
-    h
-      .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
-      .replace(/<br\s*\/?>|<\/p>|<\/li>|<\/div>/gi, ' ')
-      .replace(/<[^>]*>/g, ' '),
-  )
-    .replace(/\s+/g, ' ')
-    .trim();
-  return s.length > max ? s.slice(0, max - 1).replace(/\s+\S*$/, '') + '…' : s;
+  // Plain text (most show notes) skips the tag patterns: the cloud worker has
+  // only a few milliseconds for a whole feed.
+  if (h.includes('<')) {
+    if (/<(script|style)/i.test(h)) h = h.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ');
+    h = h.replace(/<[^>]*>/g, ' ');
+  }
+  const s = decodeEntities(h).replace(/\s+/g, ' ').trim();
+  if (s.length <= max) return s;
+  const cut = s.slice(0, max - 1);
+  const sp = cut.lastIndexOf(' ');
+  return (sp > 0 ? cut.slice(0, sp) : cut) + '…';
 }
 
 // The start of a long element's text (enough for a 300-character summary).
@@ -318,13 +320,17 @@ export async function fetchFeed(fetch, raw, { timeoutMs = 8000, maxBytes = FEED_
     // whole episodes, so the newest ones are still all there.
     // stopAfter: with that many whole episodes read from a feed that lists its
     // newest first, the rest isn't needed (less work for the cloud worker).
+    // The pieces are kept apart and joined once at the end, and only each new
+    // piece is searched: searching the growing whole after every small piece
+    // (sites send 1–16 KB at a time) cost the cloud worker a second of work
+    // on big feeds, and Cloudflare stops a worker that works that long.
     const reader = res.body.getReader();
     const dec = new TextDecoder('utf-8');
-    let xml = '';
+    const pieces = [];
+    let tail = ''; // the end of the last piece, for an </item> split between two
     let size = 0;
     let truncated = false;
     let items = 0;
-    let scanFrom = 0;
     let newestFirst = null;
     for (;;) {
       const { done, value } = await reader.read();
@@ -332,18 +338,17 @@ export async function fetchFeed(fetch, raw, { timeoutMs = 8000, maxBytes = FEED_
       const room = maxBytes - size;
       const part = value.byteLength >= room ? value.subarray(0, room) : value;
       size += part.byteLength;
-      xml += dec.decode(part, { stream: true });
+      const piece = dec.decode(part, { stream: true });
+      pieces.push(piece);
       if (size >= maxBytes) {
         truncated = true;
         break;
       }
       if (stopAfter) {
-        for (let i = xml.indexOf('</item>', scanFrom); i >= 0; i = xml.indexOf('</item>', i + 7)) {
-          items++;
-          scanFrom = i + 7;
-        }
-        scanFrom = Math.max(scanFrom, xml.length - 6);
-        if (items >= 2 && newestFirst === null) newestFirst = listsNewestFirst(xml);
+        const look = tail + piece;
+        for (let i = look.indexOf('</item>'); i >= 0; i = look.indexOf('</item>', i + 7)) items++;
+        tail = look.slice(-6); // shorter than "</item>", so never counted twice
+        if (items >= 2 && newestFirst === null) newestFirst = listsNewestFirst(pieces.join(''));
         if (items >= stopAfter && newestFirst) {
           truncated = true;
           break;
@@ -351,7 +356,8 @@ export async function fetchFeed(fetch, raw, { timeoutMs = 8000, maxBytes = FEED_
       }
     }
     if (truncated) reader.cancel().catch(() => {});
-    return { url, xml: xml + dec.decode(), truncated };
+    pieces.push(dec.decode());
+    return { url, xml: pieces.join(''), truncated };
   } catch (e) {
     if (e.name === 'AbortError') throw Object.assign(new Error("The podcast's site took too long to answer"), { status: 504 });
     if (!e.status) throw Object.assign(new Error("Couldn't reach the podcast's site"), { status: 502 });

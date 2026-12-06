@@ -7,14 +7,15 @@
 //
 // Public https sites only, 5 MB at most (and no more than the newest 100
 // episodes of a long feed), 8 seconds at most; the answer is kept
-// in the cache table for an hour (an older copy is used when the site is down).
+// in the cache table; after an hour the copy still answers at once while a
+// new one is read in the background (and stays if the site is down).
 import { fetchFeed, hash16, parseFeed, publicFeedUrl } from '../../core/podcasts.js';
 import { withinBudget } from './guard.js';
 
 const HOUR = 60 * 60 * 1000;
 const FEED_BYTES_PER_DAY = 10 * 1024 * 1024;
 
-export async function podcastFeed(req, env, q, { json, fail, device }) {
+export async function podcastFeed(req, env, q, { json, fail, device, ctx }) {
   if (req.method !== 'GET') return fail(405, 'Only reading is allowed');
   const url = publicFeedUrl(q.get('url'));
   if (!url) return fail(400, 'That feed address is not allowed');
@@ -27,25 +28,38 @@ export async function podcastFeed(req, env, q, { json, fail, device }) {
   } catch {
     hit = null; // a database problem must not stop podcasts
   }
-  let data = hit && Date.now() - hit.t < HOUR ? JSON.parse(hit.v) : null;
-  if (!data) {
+
+  // Reads the feed from its site and keeps a copy for everyone.
+  const refresh = async () => {
+    // The newest 100 episodes are plenty here, and reading an 8 MB feed to the
+    // end would use more than the worker's few milliseconds of work.
+    const { xml } = await fetchFeed(fetch, url, { stopAfter: 100 });
+    const fresh = parseFeed(xml, { feed: url });
+    // Kept for others too, within a daily amount per network (so nobody can
+    // fill the free database with made-up feeds); past that it's just not kept.
+    // Copies unused for 3 days are cleared now and then.
+    const v = JSON.stringify(fresh);
+    if (await withinBudget(env.DB, 'podfeed-bytes', device, v.length, FEED_BYTES_PER_DAY).catch(() => false)) {
+      await env.DB.prepare('INSERT OR REPLACE INTO cache (k, v, t) VALUES (?, ?, ?)').bind(k, v, Date.now()).run().catch(() => {});
+    }
+    if (Math.random() < 0.05) await env.DB.prepare("DELETE FROM cache WHERE k LIKE 'podfeed:%' AND t < ?").bind(Date.now() - 3 * 24 * HOUR).run().catch(() => {});
+    return fresh;
+  };
+
+  let data = null;
+  if (hit) {
+    data = JSON.parse(hit.v);
+    // An older copy answers at once; the new one is read after the answer is
+    // sent, so a slow or very big feed never makes the listener wait or fail.
+    if (Date.now() - hit.t >= HOUR) {
+      if (ctx?.waitUntil) ctx.waitUntil(refresh().catch(() => {}));
+      else data = await refresh().catch(() => data);
+    }
+  } else {
     try {
-      // The newest 100 episodes are plenty here, and reading an 8 MB feed to the
-      // end would use more than the worker's few milliseconds of work.
-      const { xml } = await fetchFeed(fetch, url, { stopAfter: 100 });
-      data = parseFeed(xml, { feed: url });
-      // Kept for others too, within a daily amount per network (so nobody can
-      // fill the free database with made-up feeds); past that it's just not kept.
-      // Copies unused for 3 days are cleared now and then.
-      const v = JSON.stringify(data);
-      if (await withinBudget(env.DB, 'podfeed-bytes', device, v.length, FEED_BYTES_PER_DAY).catch(() => false)) {
-        await env.DB.prepare('INSERT OR REPLACE INTO cache (k, v, t) VALUES (?, ?, ?)').bind(k, v, Date.now()).run().catch(() => {});
-      }
-      if (Math.random() < 0.05) await env.DB.prepare("DELETE FROM cache WHERE k LIKE 'podfeed:%' AND t < ?").bind(Date.now() - 3 * 24 * HOUR).run().catch(() => {});
+      data = await refresh();
     } catch (e) {
-      // The site is down for now: the last copy is better than nothing.
-      if (hit) data = JSON.parse(hit.v);
-      else return fail([400, 413, 422].includes(e.status) ? e.status : 502, e.message || "Couldn't read this podcast");
+      return fail([400, 413, 422].includes(e.status) ? e.status : 502, e.message || "Couldn't read this podcast");
     }
   }
   if (id && data.podcast.id !== id) {

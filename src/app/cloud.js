@@ -26,20 +26,29 @@ const writeBox = (items) => {
   }
 };
 
-async function call(method, path, body, viewer) {
+async function call(method, path, body, viewer, retried = false) {
   const res = await phoneFetch(CLOUD + path, {
     method,
     headers: { Accept: 'application/json', ...(viewer ? { 'X-Viewer': viewer } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
-  let data = {};
+  let data = null;
   try {
     data = await res.json();
   } catch {
-    data = {};
+    data = null;
   }
-  if (!res.ok) throw Object.assign(new Error(data.error || `Cloud error (${res.status})`), { status: res.status });
-  return data;
+  // 503 without Neevora's own answer: Cloudflare stopped the cloud for a
+  // moment (busy, or too much work). Reading again usually works.
+  if (res.status === 503 && !data?.error && method === 'GET' && !retried) {
+    await new Promise((ok) => setTimeout(ok, 900));
+    return call(method, path, body, viewer, true);
+  }
+  if (!res.ok) {
+    const busy = res.status >= 500 ? "Neevora's cloud is busy right now. Please try again in a moment." : `Cloud error (${res.status})`;
+    throw Object.assign(new Error(data?.error || busy), { status: res.status });
+  }
+  return data || {};
 }
 
 export function cloudPost(path, body, viewer) {

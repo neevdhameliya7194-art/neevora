@@ -249,7 +249,7 @@ async function body(req) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const parts = url.pathname.split('/').filter(Boolean);
     const q = url.searchParams;
@@ -314,7 +314,7 @@ export default {
       // ---- Open podcasts: a podcast's RSS feed, read for the website (podcasts.js) ----
       if (parts[0] === 'podcast' && parts[1] === 'feed') {
         if (!(await allowed(env, device, 'podfeed', 120, 3600 * 1000))) return fail(429, 'Too many requests. Please wait a little.');
-        return podcastFeed(req, env, q, { json, fail, device });
+        return podcastFeed(req, env, q, { json, fail, device, ctx });
       }
 
       // ---- The leaderboard: who listened most (board.js) ----

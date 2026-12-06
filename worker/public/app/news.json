@@ -1,0 +1,26 @@
+[
+  {
+    "id": "leaderboard-2026-12",
+    "title": "Who listens most this week? 🏆",
+    "text": "See the Neevora leaderboard and your rank. Can you make the top 3?",
+    "href": "#/leaderboard",
+    "date": "2026-12-06",
+    "minVersion": "1.3.8"
+  },
+  {
+    "id": "wrapped-glow-up-2026",
+    "title": "Your Wrapped got a glow-up ✨",
+    "text": "Guess your minutes and top artist, then see your first song of the year, your biggest day and your listening clock.",
+    "href": "#/recap?p=wrapped&play=1",
+    "date": "2026-12-05",
+    "minVersion": "1.3.11"
+  },
+  {
+    "id": "streaks-2026-12",
+    "title": "Keep your streak going 🔥",
+    "text": "Stats show your streak, your minutes and the badges you've earned. How many days in a row can you go?",
+    "href": "#/stats",
+    "date": "2026-12-04",
+    "minVersion": "1.3.8"
+  }
+]

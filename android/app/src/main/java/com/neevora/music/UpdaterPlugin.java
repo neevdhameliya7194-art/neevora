@@ -61,7 +61,15 @@ public class UpdaterPlugin extends Plugin {
     // Wrapped notification (WrappedReminder) is only sent when it does.
     @PluginMethod
     public void setWrappedReady(PluginCall call) {
-        WrappedReminder.setReady(getContext(), Boolean.TRUE.equals(call.getBoolean("ready", false)));
+        WrappedReminder.setInfo(
+            getContext(),
+            Boolean.TRUE.equals(call.getBoolean("ready", false)),
+            call.getInt("minutes", 0),
+            call.getString("artist", ""),
+            call.getString("year", ""),
+            !Boolean.FALSE.equals(call.getBoolean("remind", true)),
+            call.getString("newsSeen", "")
+        );
         call.resolve();
     }
 

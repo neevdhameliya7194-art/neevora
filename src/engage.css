@@ -1,0 +1,173 @@
+/* Home's front row (components/Engage.jsx): your week, new features, reminders. */
+
+/* ---- Your week: streak, minutes, leaderboard rank ---- */
+.engage {
+  margin: 4px 0 22px;
+}
+.engage-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.engage-stat {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--glass-flat, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--glass-edge, var(--line));
+  color: var(--text);
+  text-decoration: none;
+  min-width: 0;
+  transition: transform 0.2s, background 0.2s;
+}
+.engage-stat:hover {
+  background: var(--hover);
+  transform: translateY(-2px);
+}
+.engage-icon {
+  grid-row: span 2;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.engage-icon--flame {
+  background: linear-gradient(135deg, #ff8a3d, #ff4f6d);
+}
+.engage-icon--clock {
+  background: linear-gradient(135deg, #8a3ffc, #d935c6);
+}
+.engage-icon--trophy {
+  background: linear-gradient(135deg, #ffd166, #ff8a3d);
+}
+.engage-stat b {
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.engage-stat small {
+  color: var(--muted);
+  font-size: 0.78rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.engage-stat--rank {
+  background: linear-gradient(135deg, rgba(255, 209, 102, 0.14), rgba(255, 138, 61, 0.08));
+  border-color: rgba(255, 209, 102, 0.28);
+}
+.engage-nudge {
+  margin: 8px 2px 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+/* ---- New in Neevora ---- */
+.news-card,
+.remind-prompt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 22px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(138, 63, 252, 0.22), rgba(255, 79, 191, 0.14));
+  border: 1px solid rgba(224, 162, 255, 0.3);
+}
+.news-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--grad);
+  color: #fff;
+}
+.news-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.news-text small {
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.news-text b {
+  font-size: 1rem;
+}
+.news-text span {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.news-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.remind-prompt {
+  background: var(--glass-flat, rgba(255, 255, 255, 0.05));
+  border-color: var(--glass-edge, var(--line));
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.remind-prompt > svg {
+  flex: none;
+  color: var(--accent);
+}
+.remind-prompt > span {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Phones: the three numbers stack their parts so they fit side by side. */
+@media (max-width: 640px) {
+  .engage-row {
+    gap: 8px;
+  }
+  .engage-stat {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    padding: 10px 12px;
+    row-gap: 2px;
+  }
+  .engage-icon {
+    grid-row: auto;
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    margin-bottom: 4px;
+  }
+  .engage-icon svg {
+    width: 17px;
+    height: 17px;
+  }
+  .engage-stat b {
+    font-size: 1.1rem;
+  }
+  .engage-stat small {
+    white-space: normal;
+    line-height: 1.25;
+  }
+  .news-card {
+    flex-wrap: wrap;
+  }
+  .news-actions {
+    margin-left: auto;
+  }
+}
+
+html.lite .engage-stat {
+  transition: none;
+}

@@ -61,6 +61,11 @@
   height: 16px;
   inset: auto;
 }
+/* The card's play button sits just above the band, never under it. */
+.card-art:has(.daily-cover) .card-play {
+  z-index: 2;
+  bottom: 44px;
+}
 .daily-cover--big .daily-cover-band {
   padding: 12px 16px;
 }

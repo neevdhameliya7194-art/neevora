@@ -6,6 +6,7 @@ import { Spinner } from './common.jsx';
 import { ReleaseNotes } from './WhatsNew.jsx';
 import { useStore } from '../lib/store.js';
 import { IS_IOS } from '../lib/server.js';
+import { reminders, setReminders } from '../state/engage.js';
 
 // An iPad (which says it's a Mac, but has a touch screen), iPhone or iPod.
 const APPLE_DEVICE =
@@ -48,6 +49,23 @@ function WebNotifyRow() {
           <Icon name="check" size={16} /> Turn on
         </button>
       )}
+    </div>
+  );
+}
+
+// Wrapped (once a week) and new-feature reminders: website and Android.
+function RemindersRow() {
+  const on = useStore(reminders, (s) => s.on);
+  return (
+    <div className="set-row">
+      <div className="set-text">
+        <span className="set-title">Wrapped & new feature reminders</span>
+        <span className="set-hint">A notification once a week when your Wrapped is ready, and now and then when Neevora gets a new feature.</span>
+      </div>
+      <label className="toggle" title="Wrapped & new feature reminders">
+        <input type="checkbox" checked={on} onChange={(e) => setReminders(e.target.checked)} aria-label="Wrapped & new feature reminders" />
+        <span className="toggle-track" />
+      </label>
     </div>
   );
 }
@@ -135,6 +153,7 @@ export default function AppUpdates() {
           </a>
         </div>
         <WebNotifyRow />
+        <RemindersRow />
         <WebChangelog />
       </section>
     );
@@ -159,6 +178,8 @@ export default function AppUpdates() {
           {u.status === 'checking' ? <Spinner size={16} /> : <Icon name="repeat" size={16} />} Check for updates
         </button>
       </div>
+
+      <RemindersRow />
 
       {u.status === 'available' && (
         <div className="update-card">
