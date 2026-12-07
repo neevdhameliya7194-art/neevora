@@ -4,23 +4,29 @@
 
 # Neevora
 
-**Free music streaming for Android and the web.**
+**Free music streaming for Android and the web. No subscription, and Neevora shows no ads of its own.**
 
-Search any song, artist or album, play the charts and mood mixes, follow synced lyrics, listen to podcasts, and share playlists with a QR code.
+For listeners who want Spotify-style features (charts, mixes, synced lyrics, a yearly Wrapped) without paying,
+and for developers who want to see a complete music app that runs on free plans only.
 
 [![Latest release](https://img.shields.io/github/v/release/neevdhameliya7194-art/neevora?label=release&color=c026d3)](https://github.com/neevdhameliya7194-art/neevora/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 ![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20Web-7c3aed)
 ![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white)
 ![Capacitor](https://img.shields.io/badge/Capacitor-8-119eff?logo=capacitor&logoColor=white)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-f38020?logo=cloudflare&logoColor=white)
 
-[**Open the website**](https://neevora.neevora.workers.dev) · [**Download for Android**](https://github.com/neevdhameliya7194-art/neevora/releases/latest)
+[**Open the website**](https://neevora.neevora.workers.dev) · [**Download for Android**](https://github.com/neevdhameliya7194-art/neevora/releases/latest) · [**Changelog**](CHANGELOG.md)
+
+<img src="docs/screenshots/home-desktop.webp" alt="Neevora's home page on a computer: your week, mood mixes and trending songs" width="900">
 
 </div>
 
 ## Highlights
 
 - **Music:** search, regional charts, album and artist pages, radios, and mood mixes in English, Hindi and Gujarati.
+- **Neevora Wrapped:** a yearly story of your listening. Guess your minutes and top artist, then see your first song of the year, your biggest day and your listening clock.
+- **Stats and a weekly leaderboard:** streaks, minutes per day, badges, and your rank among other listeners.
 - **Plays in the background:** songs from Audius and from the phone play with the screen off, with lock-screen, Bluetooth and Android Auto controls.
 - **Synced lyrics:** timed lyrics with the right script for each song.
 - **Podcasts and talks:** browse and listen in the same app.
@@ -30,10 +36,41 @@ Search any song, artist or album, play the charts and mood mixes, follow synced 
 - **Recommendations on the device:** worked out on the phone from what you play and skip, with no AI service.
 - **Free to run:** the backend runs on Cloudflare's free plan.
 
+## Screens
+
+<p align="center">
+  <img src="docs/screenshots/phones.webp" alt="Neevora on phones: home, stats, and two Wrapped story pages" width="900">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/wrapped.gif" alt="Neevora Wrapped playing through its story pages" width="260">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/stats-desktop.webp" alt="The Stats page: streak, minutes per day, top artists and badges" width="620">
+</p>
+
 ## Install
 
 - **Android:** download `Neevora.apk` from the [latest release](https://github.com/neevdhameliya7194-art/neevora/releases/latest) and open it on your phone. The app tells you when a new version is out.
 - **Web, iPhone and iPad:** open [neevora.neevora.workers.dev](https://neevora.neevora.workers.dev). On a phone, use **Add to Home Screen** to install it like an app.
+
+## Run it yourself (one command)
+
+You need [Node.js](https://nodejs.org) 22.9 or newer and git.
+
+```bash
+git clone https://github.com/neevdhameliya7194-art/neevora.git && cd neevora && npm install && npm run dev
+```
+
+Then open http://localhost:5173. The terminal also shows an address you can open on your phone while it's on the same Wi-Fi.
+
+### Try it
+
+1. Type a mood on Home, like `sad songs`, `garba` or `arijit singh romantic`, and press Enter. Neevora makes a mix for it.
+2. Play a few songs for at least 30 seconds each. They count towards your stats.
+3. Open **Stats** to see your minutes, streak and top artists, then **Leaderboard** for this week's ranking.
+4. Open a song's **Lyrics** tab to follow the words as it plays.
+
+Out of the box, songs play as 30-second previews. For full songs, add a free YouTube key (next section).
 
 ## Tech stack
 
@@ -41,17 +78,14 @@ Search any song, artist or album, play the charts and mood mixes, follow synced 
 | --- | --- |
 | App and website | React 19, Vite |
 | Android app | Capacitor 8, Media3 for background playback, Android Auto |
-| Backend | Cloudflare Workers, D1 database, KV storage |
+| Backend | Cloudflare Workers, D1 database, KV storage, Durable Objects |
 | Music and data | Apple iTunes catalog, Audius, YouTube's official player, LRCLIB lyrics |
 
-## Run it locally
+## Contributing and license
 
-```bash
-npm install
-npm run dev
-```
+Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Every release is listed in [CHANGELOG.md](CHANGELOG.md).
 
-Then open http://localhost:5173. The terminal also shows an address you can open on your phone while it's on the same Wi-Fi.
+Neevora's code is under the [MIT license](LICENSE). Neev's own songs and artwork in `media/` are not covered by it.
 
 ## Turn on full-length songs
 

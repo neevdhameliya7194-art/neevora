@@ -12,6 +12,7 @@ import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { writeChangelog } from './changelog-md.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -86,6 +87,7 @@ try {
 }
 log = [{ version, label, notes, date: info.date }, ...log.filter((e) => e.version !== version)].slice(0, 50);
 fs.writeFileSync(logFile, JSON.stringify(log, null, 2) + '\n');
+writeChangelog(); // CHANGELOG.md on GitHub, from the same notes
 
 run('node scripts/build-site.mjs'); // the website gets the same version
 // New tables (CREATE ... IF NOT EXISTS: safe to run every time), then the code.
