@@ -85,7 +85,7 @@ Out of the box, songs play as 30-second previews. For full songs, add a free You
 
 Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Every release is listed in [CHANGELOG.md](CHANGELOG.md).
 
-Neevora's code is under the [MIT license](LICENSE). Neev's own songs and artwork in `media/` are not covered by it.
+Neevora's code is under the [MIT license](LICENSE). Neev's own songs and artwork in `media/` are not covered by it (see [media/README.md](media/README.md)).
 
 ## Turn on full-length songs
 
