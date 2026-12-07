@@ -1,0 +1,54 @@
+name: Bug report
+description: Something in Neevora doesn't work as it should
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting! Please check the [open issues](https://github.com/neevdhameliya7194-art/neevora/issues) first, in case it's already known.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      options:
+        - Android app
+        - Website on a computer
+        - Website on a phone or tablet
+        - Running it myself (npm run dev)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Neevora version
+      description: Shown in Settings, next to the Neevora name (for example v1.3.12).
+      placeholder: v1.3.12
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone or browser
+      placeholder: e.g. Samsung Galaxy A14 (Android 14), or Chrome 131 on Windows
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+      placeholder: |
+        1. Opened a podcast
+        2. Pressed play
+        3. It showed "Cloud error (503)" instead of playing
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or screen recording
+      description: Drag images or videos here, if you have any.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed my email address and any other personal details from the screenshots.
+          required: true

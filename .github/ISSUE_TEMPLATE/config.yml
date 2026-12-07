@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Use Neevora on the web
+    url: https://neevora.neevora.workers.dev
+    about: Open the website. Settings → Feedback sends feedback straight from the app.
+  - name: Download the Android app
+    url: https://github.com/neevdhameliya7194-art/neevora/releases/latest
+    about: The latest APK and what's new in it.

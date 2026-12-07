@@ -1,0 +1,30 @@
+name: Feature idea
+description: Suggest something new for Neevora
+labels: ["idea"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do in Neevora?
+      description: Describe what you want to do or what bothers you today, not only the solution.
+      placeholder: I'd like to see which songs I played most this month, so that...
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+      description: Your idea for how it could look or behave. Sketches and screenshots of other apps are welcome.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where would you use it?
+      multiple: true
+      options:
+        - Android app
+        - Website
+        - Android Auto
+  - type: markdown
+    attributes:
+      value: |
+        Neevora runs on free plans only and plays music only through official sources (Apple previews, Audius and YouTube's official player). Ideas that need a paid service, downloading songs or getting around YouTube's rules can't be added.
