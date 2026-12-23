@@ -1,9 +1,9 @@
 {
-  "version": "1.3.12",
-  "code": 10312,
-  "label": "v1.3.12",
-  "notes": "Your stats, streak and leaderboard rank are now right on Home, with Stats and Leaderboard in the menu. A weekly reminder when your Wrapped is ready, and a heads-up when Neevora gets something new (you can turn these off in Settings). Podcasts open more reliably on the website, and the Daily Mix play button no longer hides under its label.",
-  "size": 36275386,
-  "date": "2026-12-06T14:55:10.535Z",
+  "version": "1.3.13",
+  "code": 10313,
+  "label": "v1.3.13",
+  "notes": "Listen together: the room owner can now choose what friends can do, like play and pause, change the song, move within the song or add to the queue. Smoother animations across Neevora, a cleaner Settings page and a tidier Home. A play is no longer counted twice when you close or refresh the page during a song.",
+  "size": 36279512,
+  "date": "2026-12-23T18:10:39.401Z",
   "url": "/app/Neevora.apk"
 }

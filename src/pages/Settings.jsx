@@ -114,21 +114,21 @@ function GraphicsRow() {
   );
 }
 
-// The sections, for the jump bar.
+// The sections, for the jump bar (in the order they come on the page).
 const SECTIONS = [
   ['graphics', 'Graphics'],
   ['features', 'Features'],
+  ['updates', 'Updates'],
   ['background', 'Background'],
   ['sound', 'Sound'],
   ['playback', 'Playback'],
   ['recommend', 'For you'],
-  ['quality', 'Streaming'],
-  ['display', 'Display'],
   ['sync', 'Sync'],
+  ['quality', 'Streaming'],
   ['library', 'Library'],
-  ['privacy', 'Privacy'],
-  ['updates', 'Updates'],
+  ['display', 'Display'],
   ['feedback', 'Feedback'],
+  ['privacy', 'Privacy'],
 ];
 
 // Discover features: every feature, one tap away.
@@ -193,6 +193,54 @@ function useSettingsFilter(query) {
   }, [query]);
 }
 
+const calm = () => document.documentElement.classList.contains('no-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Which section is on screen, marked in the jump bar (which scrolls to show it).
+function useSectionInView(on) {
+  const bar = useRef(null);
+  const [here, setHere] = useState(SECTIONS[0][0]);
+  useEffect(() => {
+    const main = document.querySelector('.main');
+    const topbar = document.querySelector('.topbar');
+    if (!on || !main || !topbar) return;
+    // The jump bar stops just under the top bar (taller on phones with a notch).
+    const measure = new ResizeObserver(() => main.style.setProperty('--topbar-h', topbar.offsetHeight + 'px'));
+    measure.observe(topbar);
+    let frame = 0;
+    const look = () => {
+      frame = 0;
+      const under = topbar.getBoundingClientRect().bottom;
+      const dock = bar.current?.parentElement;
+      dock?.toggleAttribute('data-stuck', dock.getBoundingClientRect().top <= under + 1);
+      const line = under + 90;
+      const found = SECTIONS.map(([id]) => [id, document.getElementById(id)?.getBoundingClientRect()]).filter(([, r]) => r?.height);
+      if (!found.length) return;
+      // At the very end the last sections are too short to reach the top.
+      const end = main.scrollTop > 0 && main.scrollTop + main.clientHeight >= main.scrollHeight - 4;
+      const above = found.filter(([, r]) => r.top <= line).sort((a, b) => b[1].top - a[1].top);
+      const last = found.slice().sort((a, b) => b[1].top - a[1].top)[0];
+      setHere((end ? last : above[0] || found[0])[0]);
+    };
+    const onScroll = () => (frame ||= requestAnimationFrame(look));
+    look();
+    main.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      measure.disconnect();
+      main.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [on]);
+  useEffect(() => {
+    // Once the page settles: moving the bar earlier would cut the page's own smooth scroll short.
+    const t = setTimeout(() => {
+      const chip = bar.current?.querySelector(`[data-id="${here}"]`);
+      if (chip) bar.current.scrollTo({ left: chip.offsetLeft - bar.current.clientWidth / 2 + chip.offsetWidth / 2, behavior: calm() ? 'auto' : 'smooth' });
+    }, 260);
+    return () => clearTimeout(t);
+  }, [here, on]);
+  return [bar, here];
+}
+
 export default function Settings() {
   const s = useStore(settings);
   const youtube = useStore(config, (c) => c.youtube);
@@ -207,7 +255,8 @@ export default function Settings() {
     if (at) setTimeout(() => document.getElementById(at)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 150);
   }, []);
 
-  const jump = (id) => document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  const jump = (id) => document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
+  const [bar, here] = useSectionInView(!query);
   return (
     <div className="page settings">
       <h1 className="page-title">Settings</h1>
@@ -222,13 +271,15 @@ export default function Settings() {
         )}
       </div>
       {!query && (
-        <nav className="settings-jump" aria-label="Settings sections">
-          {SECTIONS.map(([id, label]) => (
-            <button key={id} className="chip" onClick={() => jump(id)}>
-              {label}
-            </button>
-          ))}
-        </nav>
+        <div className="settings-jump-dock">
+          <nav className="settings-jump" aria-label="Settings sections" ref={bar}>
+            {SECTIONS.map(([id, label]) => (
+              <button key={id} data-id={id} className={'chip' + (here === id ? ' here' : '')} aria-current={here === id || undefined} onClick={() => jump(id)}>
+                {label}
+              </button>
+            ))}
+          </nav>
+        </div>
       )}
       <p className="muted settings-none" hidden>
         Nothing matches “{query}”. Try another word, like “sleep”, “lyrics” or “offline”.

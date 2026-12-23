@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { playRecord, statsFor as historyStats, tasteFor, validateProfile } from '../core/taste.js';
+import { alreadySaved, playRecord, playTime, statsFor as historyStats, tasteFor, validateProfile } from '../core/taste.js';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data');
 const DB = path.join(dir, 'viewers.json');
@@ -129,7 +129,9 @@ export const viewerHistory = (id) => find(id).history;
 
 export function addPlay(id, t) {
   const v = find(id);
-  v.history.push(playRecord(t, now()));
+  const play = playRecord(t, playTime(t?.at));
+  if (alreadySaved(v.history, play)) return { ok: true, plays: v.history.length };
+  v.history.push(play);
   if (v.history.length > MAX_HISTORY) v.history.splice(0, v.history.length - MAX_HISTORY);
   persist();
   return { ok: true, plays: v.history.length };

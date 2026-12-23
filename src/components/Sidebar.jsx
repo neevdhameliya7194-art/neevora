@@ -1,6 +1,7 @@
 import Icon from './Icon.jsx';
 import { Avatar, Cover, Logo } from './common.jsx';
 import { useStore } from '../lib/store.js';
+import GlidePill from './GlidePill.jsx';
 import { go } from '../lib/router.js';
 import { createPlaylist, library } from '../state/library.js';
 import { profile } from '../state/profile.js';
@@ -28,7 +29,8 @@ export function Sidebar({ section, routeId }) {
 
   return (
     <nav className="sidebar" aria-label="Main">
-      <div className="side-block">
+      <div className="side-block side-main">
+        <GlidePill sel=".side-link.active" />
         <Logo />
         {NAV.map(([path, icon, label]) => (
           <a key={label} href={'#/' + path} className={'side-link' + (section === path ? ' active' : '')}>

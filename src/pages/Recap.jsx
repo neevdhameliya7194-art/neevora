@@ -1,6 +1,7 @@
 // Your music recap: this month, last month or this year, from your own
 // listening on this device. A story you tap through, with your own songs
 // playing, a couple of guessing games, and a picture to share.
+import GlidePill from '../components/GlidePill.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { Empty } from '../components/common.jsx';
@@ -653,6 +654,7 @@ export default function Recap() {
       <p className="muted page-lead">Made from your own listening on this device. Nothing leaves your phone.</p>
       {priv && <p className="note">Private listening is on: songs you play now aren't counted.</p>}
       <div className="segmented recap-periods" role="radiogroup" aria-label="Period">
+        <GlidePill />
         {all.map((x) => (
           <button key={x.id} role="radio" aria-checked={x.id === p.id} className={x.id === p.id ? 'on' : ''} onClick={() => setPid(x.id)}>
             {x.label}

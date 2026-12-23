@@ -33,6 +33,11 @@ setNotifier(toast);
 // more songs when a few are left): queueHooks.extend[source] = async () => {}.
 export const queueHooks = { extend: {} };
 
+// Listen together: in a friend's room, the buttons act on the room, not just
+// this device (state/together.js). `handle` returns true when it dealt with it.
+export const remote = { handle: null };
+const taken = (action, arg) => Boolean(remote.handle?.(action, arg));
+
 const saved = load('neevora.player', { volume: 0.8, queue: [], index: -1, shuffle: false, repeat: 'off' });
 
 export const player = createStore({
@@ -1055,7 +1060,7 @@ function onEnded() {
     return;
   }
   if (get().repeat === 'one') {
-    seek(0);
+    seekTo(0);
     resume();
   } else {
     next(true);
@@ -1065,7 +1070,7 @@ function onEnded() {
 /* ---------------- Public controls ---------------- */
 
 export function playList(tracks, start = 0, source = null) {
-  if (!tracks?.length) return;
+  if (!tracks?.length || taken('song', tracks[start])) return;
   let queue = tracks.slice();
   let index = start;
   let original = null;
@@ -1089,8 +1094,10 @@ export function playListAt(tracks, start = 0, resumeAt = 0, source = null) {
 
 export function playShuffled(tracks, source = null) {
   if (!tracks?.length) return;
+  const start = Math.floor(Math.random() * tracks.length);
+  if (taken('song', tracks[start])) return;
   set({ shuffle: true });
-  playList(tracks, Math.floor(Math.random() * tracks.length), source);
+  playList(tracks, start, source);
 }
 
 export const playTrack = (track) => playList([track], 0, 'track:' + track.id);
@@ -1103,7 +1110,7 @@ function resume() {
 
 export function togglePlay() {
   const s = get();
-  if (!currentTrack()) return;
+  if (!currentTrack() || taken('toggle')) return;
   if (isCast()) {
     (s.playing ? Cast.pause() : Cast.play()).catch(() => {});
   } else if (isNative()) {
@@ -1123,6 +1130,9 @@ export function togglePlay() {
 }
 
 export function seek(sec) {
+  if (!taken('seek', sec)) seekTo(sec);
+}
+function seekTo(sec) {
   if (isYT() && yt?.seekTo) yt.seekTo(sec, true);
   else if (isCast()) Cast.seek({ sec }).catch(() => {});
   else if (isNative()) {
@@ -1166,7 +1176,7 @@ function nextIndex(from, announce) {
 
 export async function next(auto = false) {
   const s = get();
-  if (!s.queue.length) return;
+  if (!s.queue.length || (!auto && taken('next'))) return;
   // Moving on within 30 seconds: Neevora plays less like it.
   const cur = currentTrack();
   if (!auto && cur && s.mode && s.time < 30 && (s.duration || 0) > 45) noteSkip(cur);
@@ -1209,16 +1219,19 @@ async function autoRadio(seed) {
 }
 
 export function prev() {
+  if (taken('prev')) return;
   const s = get();
-  if (s.time > 3 || s.index <= 0) return seek(0);
+  if (s.time > 3 || s.index <= 0) return seekTo(0);
   loadIndex(s.index - 1, ANNOUNCE);
 }
 
-export const jumpTo = (index) => loadIndex(index);
+export const jumpTo = (index) => taken('song', get().queue[index]) || loadIndex(index);
 
 // Songs the listener adds themself are marked, so Queue Doctor never removes
 // them (not even a song added twice on purpose).
+// (Returns false when a room took it, or said no: it shows its own message.)
 export function addToQueue(track) {
+  if (taken('queue', { track })) return false;
   track = { ...track, added: true };
   set((s) => ({
     queue: [...s.queue, track],
@@ -1228,6 +1241,7 @@ export function addToQueue(track) {
 }
 
 export function playNext(track) {
+  if (taken('queue', { track, next: true })) return false;
   track = { ...track, added: true };
   set((s) => {
     const at = s.index + 1;
@@ -1241,16 +1255,18 @@ export function playNext(track) {
 
 export function removeFromQueue(i) {
   const s = get();
-  if (i === s.index) return;
+  if (i === s.index || taken('remove', s.queue[i])) return;
   set({ queue: s.queue.filter((_, k) => k !== i), index: i < s.index ? s.index - 1 : s.index });
 }
 
 export function clearUpNext() {
+  if (taken('clear')) return;
   const s = get();
   set({ queue: s.queue.slice(0, s.index + 1), original: null });
 }
 
 export function toggleShuffle() {
+  if (taken('mode')) return;
   const s = get();
   const cur = s.queue[s.index];
   if (!s.shuffle) {
@@ -1265,6 +1281,7 @@ export function toggleShuffle() {
 }
 
 export function cycleRepeat() {
+  if (taken('mode')) return;
   const order = ['off', 'all', 'one'];
   set((s) => ({ repeat: order[(order.indexOf(s.repeat) + 1) % order.length] }));
   clearPreload();

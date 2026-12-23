@@ -1,5 +1,6 @@
 // Smart playlists (state/smart.js): the "New smart playlist" pop-up and a
 // smart playlist's page (#/smart/<id>).
+import GlidePill from '../components/GlidePill.jsx';
 import '../mixes.css';
 import { useMemo, useState } from 'react';
 import Icon from '../components/Icon.jsx';
@@ -62,6 +63,7 @@ export function SmartDialog({ item = null, onClose }) {
       </div>
       {ask === 'period' && (
         <div className="segmented" role="group" aria-label="Period">
+          <GlidePill />
           {[
             ['all', 'All time'],
             ['30', 'Last 30 days'],

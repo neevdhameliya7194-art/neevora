@@ -380,6 +380,9 @@ export default {
         const sentAt = /^\d{4}-\d{2}-\d{2}T/.test(sent.at || '') ? Date.parse(sent.at) : NaN;
         const fair = sentAt <= Date.now() + 5 * 60000 && sentAt >= Date.now() - 30 * 86400000;
         const p = playRecord(sent, fair ? new Date(sentAt).toISOString() : now());
+        // Sent twice (the page closed before our reply): count it once.
+        const twin = await env.DB.prepare('SELECT 1 FROM plays WHERE viewer = ? AND at = ? AND track_id = ? LIMIT 1').bind(b.viewer, p.at, p.trackId).first();
+        if (twin) return json(200, { ok: true });
         // A play can't last much longer than its song (keeps the leaderboard fair).
         // (Durations are in ms; a small number is taken as seconds, from older song sources.)
         const songSecs = p.duration > 20000 ? p.duration / 1000 : p.duration;

@@ -226,6 +226,14 @@ export default function App() {
     else closeSheet();
   }, [hash.split('?')[0]]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Scrolled down: the top bar gets a solid header, so page text can't show through it.
+  useEffect(() => {
+    const el = main.current;
+    const look = () => el.toggleAttribute('data-scrolled', el.scrollTop > 12);
+    el.addEventListener('scroll', look, { passive: true });
+    return () => el.removeEventListener('scroll', look);
+  }, []);
+
   // Keyboard: Space = play/pause, F = full screen on/off, Esc = leave full screen.
   useEffect(() => {
     const onKey = (e) => {

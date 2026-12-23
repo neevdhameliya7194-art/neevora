@@ -172,6 +172,27 @@
   margin: 0;
   max-width: none;
 }
+/* Home: Journeys, Memory Lane, Focus and Podcasts as one tidy grid, two across */
+.home-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(260px, 40%), 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+.home-links .discover-tiles {
+  display: contents;
+}
+.home-links .focus-tile {
+  margin: 0;
+  max-width: none;
+}
+.home-links > .section {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.home > .tiles {
+  margin: 14px 0 0;
+}
 .explore-dial {
   grid-column: 1 / -1;
   padding: 16px 18px;

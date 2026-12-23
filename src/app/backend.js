@@ -14,7 +14,7 @@ import { createOriginals, ALBUM_ID } from '../../core/originals.js';
 import { PLAYLIST_CATEGORIES } from '../../core/ytplaylists.js';
 import { TALK_CATEGORIES } from '../../core/talks.js';
 import { createDirectory, parseFeed, publicFeedUrl } from '../../core/podcasts.js';
-import { playRecord, statsFor, tasteFor, validateProfile } from '../../core/taste.js';
+import { alreadySaved, playRecord, playTime, statsFor, tasteFor, validateProfile } from '../../core/taste.js';
 import { insightsFor } from '../../core/insights.js';
 import originalsCatalog from '../../media/originals/catalog.json';
 import seed from './seed.json';
@@ -146,7 +146,8 @@ function viewers(method, parts, params, body) {
   }
   if (id && sub === 'plays' && method === 'POST') {
     const me = mine(id);
-    const play = playRecord(body);
+    const play = playRecord(body, playTime(body?.at));
+    if (alreadySaved(me.history, play)) return { ok: true, plays: me.history.length };
     me.history.push(play);
     if (me.history.length > MAX_HISTORY) me.history.splice(0, me.history.length - MAX_HISTORY);
     saveMe(me);

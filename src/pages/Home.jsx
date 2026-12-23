@@ -212,11 +212,11 @@ export default function Home() {
 
       <MoodShelf />
 
-      <DiscoverTiles />
-
-      <FocusTile />
-
-      <PodcastsHome />
+      <div className="home-links">
+        <DiscoverTiles />
+        <FocusTile />
+        <PodcastsHome />
+      </div>
 
       <section className="section">
         <div className="section-head">

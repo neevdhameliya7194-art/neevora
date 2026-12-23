@@ -184,8 +184,33 @@ function initCoverFlight() {
   });
 }
 
+/* ---------- Menus and pop-ups leave softly ----------
+   React removes them at once; a still copy fades out in their place. */
+function initSoftExit() {
+  new MutationObserver((list) => {
+    if (calm() || lite()) return;
+    for (const m of list) {
+      for (const node of m.removedNodes) {
+        if (node.nodeType !== 1 || !node.matches('.menu, .dialog') || node.classList.contains('leaving') || !m.target.isConnected) continue;
+        const copy = node.cloneNode(true);
+        copy.classList.add('leaving');
+        copy.inert = true;
+        copy.setAttribute('aria-hidden', 'true');
+        copy.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+        m.target.append(copy);
+        const timing = { duration: 170, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' };
+        const card = copy.querySelector('.dialog-card') || copy;
+        card.animate([{ transform: 'none' }, { transform: 'translateY(6px) scale(0.96)' }], timing);
+        copy.animate([{ opacity: 1 }, { opacity: 0 }], timing);
+        setTimeout(() => copy.remove(), 180);
+      }
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+}
+
 export function initMotion() {
   initImageFade();
+  initSoftExit();
   initCoverFlight();
 
   /* ---------- Mini player: left = next, right = previous, up = open ---------- */

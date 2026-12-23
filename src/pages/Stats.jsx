@@ -1,5 +1,6 @@
 // Stats & streaks (from this device's own listening) and the Neevora
 // leaderboard (everyone's minutes, from the Neevora cloud).
+import GlidePill from '../components/GlidePill.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { Empty, ErrorState, Spinner } from '../components/common.jsx';
@@ -197,6 +198,7 @@ function LiveLeaderboard() {
   return (
     <>
       <div className="segmented board-periods" role="radiogroup" aria-label="Period">
+        <GlidePill />
         {PERIODS.map(([id, label]) => (
           <button key={id} role="radio" aria-checked={id === period} className={id === period ? 'on' : ''} onClick={() => setPeriod(id)}>
             {label}
@@ -274,6 +276,7 @@ export default function Stats({ tab: initial = 'me' }) {
     <div className="page n2 stats-page">
       <h1 className="page-title">{tab === 'board' ? 'Leaderboard' : 'Stats & streaks'}</h1>
       <div className="segmented stats-tabs" role="tablist">
+        <GlidePill />
         {[
           ['me', 'My stats'],
           ['board', 'Leaderboard'],

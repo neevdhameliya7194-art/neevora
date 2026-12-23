@@ -63,9 +63,9 @@ async function flush() {
   flushing = true;
   try {
     while (pending.length) {
-      const { track, seconds } = pending[0];
+      const { track, seconds, at } = pending[0];
       try {
-        await viewersApi.play(id, track, seconds);
+        await viewersApi.play(id, track, seconds, at);
       } catch (e) {
         if (e.status === 404) forgetIfMissing(e);
         if (e.status === 400 || e.status === 404) pending.shift(); // can't ever succeed
@@ -90,7 +90,9 @@ let current = { key: null, track: null, listened: 0, last: null, needed: 30, sav
 
 function record(track, seconds) {
   if (!profile.get().id) return;
-  pending.push({ track, seconds: Math.round(seconds) });
+  // The time marks this play: if the page closes before the reply arrives, it's
+  // sent again next time, and the copy is recognised and skipped.
+  pending.push({ track, seconds: Math.round(seconds), at: new Date().toISOString() });
   if (pending.length > 200) pending = pending.slice(-200);
   save(QUEUE_KEY, { items: pending });
   flush();

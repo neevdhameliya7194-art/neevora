@@ -72,7 +72,7 @@ export const viewersApi = {
   get: (id) => send('GET', '/viewers/' + id),
   update: (id, patch) => send('PATCH', '/viewers/' + id, patch),
   remove: (id, body) => send('DELETE', '/viewers/' + id, body),
-  play: (id, track, seconds) =>
+  play: (id, track, seconds, at) =>
     send('POST', `/viewers/${id}/plays`, {
       id: track.id,
       title: track.title,
@@ -86,6 +86,7 @@ export const viewersApi = {
       genre: track.genre,
       year: track.year,
       seconds,
+      at,
     }),
   // Weekly stats and Music DNA (offset: this device's time zone).
   insights: (id, liked) => send('POST', `/viewers/${id}/insights`, { offset: new Date().getTimezoneOffset(), liked }),

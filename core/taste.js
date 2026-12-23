@@ -83,6 +83,15 @@ export function validateProfile({ name, age }) {
 export const SONG_ID = /^(\d+|yt:[\w-]{11}|sp:[A-Za-z0-9]{22}|tx:[a-f0-9]{16}|own:[a-z0-9-]{1,80}|aud:[\w-]{1,40}|up:[a-z0-9]{1,40}|com:[a-f0-9]{12}|loc:\d{1,20}|pod:[a-f0-9]{16})$/;
 const SAFE_ART = /^(https:\/\/([a-z0-9.-]+\.mzstatic\.com|i\.ytimg\.com)\/|\/media\/originals\/[\w.-]+$)/i;
 
+// When a play ended, by the listener's own clock: not in the future, not over 30 days old.
+export function playTime(at) {
+  const t = /^\d{4}-\d{2}-\d{2}T/.test(at || '') ? Date.parse(at) : NaN;
+  const fair = t <= Date.now() + 5 * 60000 && t >= Date.now() - 30 * 86400000;
+  return new Date(fair ? t : Date.now()).toISOString();
+}
+// The same play sent twice (the page closed before the reply came).
+export const alreadySaved = (history, p) => history.slice(-200).some((h) => h.at === p.at && h.trackId === p.trackId);
+
 // One play, checked and trimmed (or an error for a bad song).
 export function playRecord(t, at = new Date().toISOString()) {
   if (!t || !SONG_ID.test(String(t.id || ''))) throw Object.assign(new Error('Missing song'), { status: 400 });

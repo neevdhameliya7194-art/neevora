@@ -57,10 +57,10 @@ export function trackMenu(track, ctx = {}) {
   const lib = library.get();
   const liked = lib.liked.some((t) => t.id === track.id);
   return [
-    { icon: 'queue', label: 'Play next', onClick: () => (playNext(track), toast('Playing next')) },
-    { icon: 'plus', label: 'Add to queue', onClick: () => (addToQueue(track), toast('Added to queue')) },
+    { icon: 'queue', label: 'Play next', onClick: () => playNext(track) !== false && toast('Playing next') },
+    { icon: 'plus', label: 'Add to queue', onClick: () => addToQueue(track) !== false && toast('Added to queue') },
     canMix(track) && { icon: 'wave', label: 'Play YouTube Mix', onClick: () => playYouTubeMix(track) },
-    together.get().role === 'guest' && together.get().status === 'live' && { icon: 'users', label: 'Add to the room', onClick: () => (suggest(track), toast('Sent to the room')) },
+    together.get().role === 'guest' && together.get().status === 'live' && together.get().perms.queue && { icon: 'users', label: 'Add to the room', onClick: () => suggest(track) },
     canDownload(track) &&
       (isDownloaded(track.id)
         ? { icon: 'trash', label: 'Remove download', onClick: () => removeDownload(track.id).then(() => toast('Removed from Downloads')) }

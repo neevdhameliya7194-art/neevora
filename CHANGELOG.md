@@ -3,6 +3,10 @@
 Every Neevora release, newest first. The Android app shows the same notes after it updates.
 Download any version from [Releases](https://github.com/neevdhameliya7194-art/neevora/releases).
 
+## [v1.3.13](https://github.com/neevdhameliya7194-art/neevora/releases/tag/v1.3.13) - 2026-12-23
+
+Listen together: the room owner can now choose what friends can do, like play and pause, change the song, move within the song or add to the queue. Smoother animations across Neevora, a cleaner Settings page and a tidier Home. A play is no longer counted twice when you close or refresh the page during a song.
+
 ## [v1.3.12](https://github.com/neevdhameliya7194-art/neevora/releases/tag/v1.3.12) - 2026-12-06
 
 Your stats, streak and leaderboard rank are now right on Home, with Stats and Leaderboard in the menu. A weekly reminder when your Wrapped is ready, and a heads-up when Neevora gets something new (you can turn these off in Settings). Podcasts open more reliably on the website, and the Daily Mix play button no longer hides under its label.

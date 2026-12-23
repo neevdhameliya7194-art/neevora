@@ -1,6 +1,7 @@
 // Guess the song: 10 rounds. A few seconds of a song play (its 30-second
 // preview clip, in its own little player); pick the title from four. Faster
 // right answers score more. Songs come from your own listening, or the charts.
+import GlidePill from '../components/GlidePill.jsx';
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import { Spinner } from '../components/common.jsx';
@@ -373,6 +374,7 @@ export default function Game() {
         <h1 className="page-title">Guess the song</h1>
         <p className="muted page-lead">A few seconds of a song play. Pick its name from four. The faster you get it right, the more points.</p>
         <div className="segmented game-modes" role="radiogroup" aria-label="Songs">
+          <GlidePill />
           {MODES.map(([id, label]) => (
             <button key={id} role="radio" aria-checked={mode === id} className={mode === id ? 'on' : ''} onClick={() => setMode(id)}>
               {label}

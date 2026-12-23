@@ -345,6 +345,165 @@
   transition: transform 0.1s var(--m-emph);
 }
 
+/* ---------- The highlight glides to what you pick (components/GlidePill.jsx) ---------- */
+.side-main,
+.segmented {
+  position: relative;
+}
+.glide-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+  border-radius: 11px;
+  background: var(--grad);
+  box-shadow: 0 4px 14px var(--accent-glow, rgba(173, 62, 240, 0.4));
+}
+.glide-pill--on {
+  opacity: 1;
+}
+.glide-pill--ready {
+  transition: transform 0.45s var(--m-out), width 0.45s var(--m-out), height 0.45s var(--m-out), opacity 0.2s;
+}
+.side-main > .glide-pill {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.17);
+  box-shadow: var(--glass-hi);
+}
+.segmented button {
+  position: relative;
+  transition: color 0.25s, transform 0.35s var(--m-spring);
+}
+.segmented button:active {
+  transform: scale(0.94);
+}
+.segmented:has(> .glide-pill) button.on,
+.side-main .side-link.active {
+  background: none;
+  box-shadow: none;
+}
+
+/* ---------- Top bar: clear at the top of a page, a soft violet header once you scroll ----------
+   (Glass inside glass isn't blurred by browsers: text showed through the buttons.) */
+@media (min-width: 768px) {
+  html:not(.lite) .topbar {
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+.topbar::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 -16px;
+  pointer-events: none;
+  background: linear-gradient(180deg, #25124c, #1f0f42 calc(100% - 16px), transparent);
+  opacity: 0;
+  transition: opacity 0.3s var(--m-out);
+}
+.main[data-scrolled] .topbar::before {
+  opacity: 1;
+}
+@media (max-width: 767px) {
+  .topbar::before {
+    display: none; /* phones have a solid strip already */
+  }
+}
+/* Settings: once the jump bar is parked under the top bar, the header goes on behind it */
+.settings-jump-dock::before {
+  content: '';
+  position: absolute;
+  inset: 0 -22px -8px;
+  pointer-events: none;
+  background: linear-gradient(180deg, #1f0f42 calc(100% - 20px), transparent);
+  opacity: 0;
+  transition: opacity 0.25s var(--m-out);
+}
+.settings-jump-dock[data-stuck]::before {
+  opacity: 1;
+}
+@media (max-width: 767px) {
+  .settings-jump-dock::before {
+    inset: 0 -16px -8px;
+    background: linear-gradient(180deg, #0d0820 calc(100% - 20px), transparent);
+  }
+}
+
+/* ---------- Switches: the knob stretches under your finger ---------- */
+.toggle-track::after {
+  transition: transform 0.4s var(--m-spring), width 0.25s var(--m-out);
+}
+.toggle:active .toggle-track::after,
+.set-row:active > .toggle .toggle-track::after {
+  width: 25px;
+}
+.toggle:active input:checked + .toggle-track::after,
+.set-row:active > .toggle input:checked + .toggle-track::after {
+  transform: translateX(13px);
+}
+
+/* ---------- Buttons let go softly (the press itself stays instant) ---------- */
+.btn,
+.chip,
+.icon-btn,
+.play-btn,
+.round-btn {
+  transition: transform 0.4s var(--m-spring), background 0.14s, color 0.14s, border-color 0.14s, box-shadow 0.2s, opacity 0.2s;
+}
+
+/* ---------- Scrolling: sections rise as they come into view ----------
+   Runs on the scroll position itself, off the main thread. "backwards" only:
+   once a section is in, nothing is left on it. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not(.no-motion, .lite) .route .page > .section:not(:first-child),
+    html:not(.no-motion, .lite) .route .settings > .panel {
+      animation: mp-reveal linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0px entry 170px;
+    }
+  }
+}
+@keyframes mp-reveal {
+  from {
+    opacity: 0.25;
+    transform: translateY(26px);
+  }
+}
+
+/* ---------- Listen together ---------- */
+.together-code b span {
+  display: inline-block;
+  /* each letter carries its own piece of the gradient (moving letters can't share one) */
+  background: linear-gradient(120deg, #a56bff, #e557cf);
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: mp-code 0.6s var(--m-spring) calc(var(--k) * 55ms) both;
+}
+@keyframes mp-code {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.6);
+  }
+}
+.together-page .chips .chip {
+  animation: mp-pop 0.45s var(--m-spring) both;
+}
+.together-react button:hover {
+  transform: translateY(-3px) scale(1.08);
+}
+
+/* ---------- Closing: menus and pop-ups leave as softly as they came (lib/motion.js) ---------- */
+.leaving,
+.leaving * {
+  animation: none !important;
+  pointer-events: none !important;
+}
+
 /* ---------- Reduced motion (device setting) / animations off ---------- */
 @media (prefers-reduced-motion: reduce) {
   .route,

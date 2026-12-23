@@ -9,11 +9,15 @@
 //
 // Messages (JSON):
 //   host  -> room   { type: 'state', state: { track, playing, time, upcoming[] } }
-//   guest -> host   { type: 'suggest', track }        (a song for the shared queue)
+//   host  -> room   { type: 'perms', perms: { play, seek, change, queue } }   what friends may do
+//   guest -> host   { type: 'suggest', track, next? } (a song for the shared queue)
+//   guest -> host   { type: 'control', action, playing? | time? | track? }
+//                   action: 'play' | 'seek' | 'next' | 'prev' | 'song' | 'remove'
+//                   (passed on only if the host allows it; else { type: 'denied', need })
 //   any   -> all    { type: 'react', emoji }
 //   any   -> room   { type: 'ping', t }  -> { type: 'pong', t, now }
 //   room  -> any    { type: 'welcome', you, now, state, members } / { type: 'members', members, hostHere }
-//                   { type: 'state', state } / { type: 'ended' }
+//                   { type: 'state', state } / { type: 'perms', perms } / { type: 'ended' }
 // A room is one Durable Object (free plan, SQLite storage). It closes 8 hours
 // after it was made, or 15 minutes after the host leaves for good.
 
@@ -31,6 +35,12 @@ const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, '').trim().s
 const LIFETIME = 8 * 3600 * 1000;
 const HOST_GRACE = 15 * 60 * 1000;
 const MAX_MEMBERS = 25;
+
+// What friends may do, chosen by the host. Until they choose: add songs only.
+const DEFAULT_PERMS = { play: false, seek: false, change: false, queue: true };
+const cleanPerms = (p) => Object.fromEntries(Object.keys(DEFAULT_PERMS).map((k) => [k, typeof p?.[k] === 'boolean' ? p[k] : DEFAULT_PERMS[k]]));
+// The permission each control needs.
+const NEEDS = { play: 'play', seek: 'seek', next: 'change', prev: 'change', song: 'change', remove: 'queue' };
 
 function newCode() {
   const b = crypto.getRandomValues(new Uint8Array(6));
@@ -160,7 +170,7 @@ export class TogetherRoom {
       const created = await this.get('created', Date.now());
       await this.ctx.storage.setAlarm(created + LIFETIME);
     }
-    this.send(server, { type: 'welcome', you: id, role, now: Date.now(), state: await this.get('state'), members: this.members(), hostHere: this.hostHere(), code: await this.get('code') });
+    this.send(server, { type: 'welcome', you: id, role, now: Date.now(), state: await this.get('state'), perms: await this.get('perms', DEFAULT_PERMS), members: this.members(), hostHere: this.hostHere(), code: await this.get('code') });
     this.shareMembers();
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -204,11 +214,32 @@ export class TogetherRoom {
       this.broadcast({ type: 'state', state }, ws);
       return;
     }
+    if (msg.type === 'perms' && me.role === 'host') {
+      const perms = cleanPerms(msg.perms);
+      await this.ctx.storage.put('perms', perms);
+      this.broadcast({ type: 'perms', perms }, ws);
+      return;
+    }
+    if (msg.type === 'control' && me.role === 'guest') {
+      const need = Object.hasOwn(NEEDS, msg.action) ? NEEDS[msg.action] : null;
+      if (!need) return;
+      if (!(await this.get('perms', DEFAULT_PERMS))[need]) return this.send(ws, { type: 'denied', need });
+      const out = { type: 'control', action: msg.action, from: me.name };
+      if (msg.action === 'play') out.playing = Boolean(msg.playing);
+      if (msg.action === 'seek') out.time = Math.max(0, Number(msg.time) || 0);
+      if (msg.action === 'song' || msg.action === 'remove') {
+        out.track = slimTrack(msg.track);
+        if (!out.track) return;
+      }
+      for (const host of this.ctx.getWebSockets('host')) this.send(host, out);
+      return;
+    }
     if (msg.type === 'suggest' && me.role === 'guest') {
+      if (!(await this.get('perms', DEFAULT_PERMS)).queue) return this.send(ws, { type: 'denied', need: 'queue' });
       const track = slimTrack(msg.track);
       if (!track) return;
-      for (const host of this.ctx.getWebSockets('host')) this.send(host, { type: 'suggest', track, from: me.name });
-      this.broadcast({ type: 'suggested', track, from: me.name });
+      for (const host of this.ctx.getWebSockets('host')) this.send(host, { type: 'suggest', track, next: Boolean(msg.next), from: me.name });
+      this.broadcast({ type: 'suggested', track, from: me.name }, ws);
       return;
     }
     if (msg.type === 'end' && me.role === 'host') {

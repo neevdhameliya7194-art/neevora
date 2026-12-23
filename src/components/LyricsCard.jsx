@@ -2,6 +2,7 @@
 // with the song's cover, its name and the Neevora logo.
 // Styles: the song's cover (blurred), Neevora's colours, or night.
 // Sizes: a post (4:5) or a story (9:16).
+import GlidePill from './GlidePill.jsx';
 import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import Modal from './Modal.jsx';
@@ -192,6 +193,7 @@ export default function LyricsCard({ lines, track, onClose }) {
         <div className={'ly-card-preview ly-card-preview--' + size}>{imgs ? <canvas ref={canvas} /> : <canvas ref={canvas} className="is-loading" />}</div>
         <div className="ly-card-options">
           <div className="segmented" role="group" aria-label="Style">
+            <GlidePill />
             {STYLES.map(([id, label]) => (
               <button key={id} className={style === id ? 'on' : ''} onClick={() => setStyle(id)} aria-pressed={style === id}>
                 {label}
@@ -199,6 +201,7 @@ export default function LyricsCard({ lines, track, onClose }) {
             ))}
           </div>
           <div className="segmented" role="group" aria-label="Size">
+            <GlidePill />
             {SIZES.map(([id, label]) => (
               <button key={id} className={size === id ? 'on' : ''} onClick={() => setSize(id)} aria-pressed={size === id}>
                 {label}

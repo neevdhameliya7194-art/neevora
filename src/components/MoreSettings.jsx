@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
 import { useStore } from '../lib/store.js';
+import GlidePill from './GlidePill.jsx';
 import { ACCENTS, SPEEDS, config, settings } from '../state/settings.js';
 import { BANDS, PRESETS, choosePreset, isFlat, nativeEq, setBand, setBassBoost, sound } from '../state/sound.js';
 import { IS_ANDROID as IS_NATIVE } from '../lib/server.js'; // Android's own equalizer
@@ -23,6 +24,7 @@ export function Row({ title, hint, children, wide }) {
 export function Segmented({ value, options, onChange, label }) {
   return (
     <div className="segmented" role="radiogroup" aria-label={label}>
+      <GlidePill />
       {options.map(([v, text]) => (
         <button key={String(v)} type="button" role="radio" aria-checked={value === v} className={value === v ? 'on' : ''} onClick={() => onChange(v)}>
           {text}

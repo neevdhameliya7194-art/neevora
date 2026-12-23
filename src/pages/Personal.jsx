@@ -1,5 +1,6 @@
 // Neevora 2.0 personal features: Music Time Capsules, the Private Listening
 // Vault and Lyrics Meaning.
+import GlidePill from '../components/GlidePill.jsx';
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import TrackList from '../components/TrackList.jsx';
@@ -571,6 +572,7 @@ export function Meaning() {
                 <h2>English translation</h2>
                 {result.translated && (
                   <div className="segmented" role="radiogroup" aria-label="Show">
+                    <GlidePill />
                     {[
                       ['side', 'Side by side'],
                       ['tr', 'English only'],

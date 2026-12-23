@@ -544,6 +544,69 @@ html.lite .recap-bars span.now::after {
     transform: translateY(-40px);
   }
 }
+.together-page .together-perms {
+  margin: 18px 0;
+  padding: 18px;
+  border-radius: 26px;
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+}
+.together-perms-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.together-perms-head h2 {
+  margin: 0;
+}
+.together-perms .set-row {
+  cursor: pointer;
+  gap: 14px;
+}
+.together-perms .set-text {
+  flex: 1;
+}
+.together-perm-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  color: var(--muted);
+  background: var(--panel-3);
+  transition: color 0.3s, background 0.3s, transform 0.45s var(--m-spring);
+}
+.set-row:has(input:checked) > .together-perm-icon {
+  color: #fff;
+  background: linear-gradient(135deg, #8a3ffc, #d935c6);
+  transform: scale(1.05);
+}
+.together-can {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.together-can-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition: color 0.3s, background 0.3s, border-color 0.3s;
+}
+.together-can-item.on {
+  color: var(--text);
+  background: rgba(173, 62, 240, 0.22);
+  border-color: rgba(224, 162, 255, 0.4);
+}
 .together-leave {
   display: block;
   margin: 10px auto 0;
@@ -788,28 +851,44 @@ html.modal-open body {
   border-color: rgba(224, 162, 255, 0.5);
   box-shadow: 0 0 0 4px rgba(173, 62, 240, 0.18);
 }
-.settings-jump {
+.settings-jump-dock {
   position: sticky;
-  top: 0;
+  top: calc(var(--topbar-h, 62px) - 2px);
   z-index: 5;
+}
+.settings-jump {
+  position: relative;
   display: flex;
   gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 6px 0 10px;
-  margin-bottom: 6px;
-  background: linear-gradient(180deg, var(--bg) 70%, transparent);
-  -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent);
-  mask-image: linear-gradient(90deg, #000 90%, transparent);
+  /* No strip behind the chips (it showed as a dark band): each chip is solid
+     enough to read over what scrolls underneath. Both ends fade softly. */
+  margin: 0 -14px 6px;
+  padding: 8px 14px 12px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 44px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 44px), transparent);
 }
 .settings-jump::-webkit-scrollbar {
   display: none;
 }
 .settings-jump .chip {
   flex: none;
+  background: #251547;
+  box-shadow: inset 0 0 0 1px rgba(200, 165, 255, 0.16), 0 4px 12px rgba(8, 2, 20, 0.28);
+}
+.settings-jump .chip:hover {
+  background: #33205f;
+}
+.settings-jump .chip.here {
+  background: linear-gradient(135deg, #7a35e6, #c233bd);
+  color: #fff;
+}
+.settings-jump > :last-child {
+  margin-right: 34px;
 }
 .settings .panel {
-  scroll-margin-top: 64px;
+  scroll-margin-top: 52px; /* on top of the page's own scroll padding */
 }
 .settings-none {
   padding: 18px 4px;
